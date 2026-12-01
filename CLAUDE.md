@@ -41,8 +41,8 @@ Het leest (alleen lezen, nooit schrijven):
   en in een grafiek op het juiste tabblad.
 - `READY` / `renderReady()`: kaart **Klaar voor zwaar?** bovenaan het Overzicht. Altijd voor vandaag
   (los van de gekozen periode). Alleen de laatste meting telt: ochtendmetingen (HRV, rusthartslag,
-  slaap, ochtendgevoel) en intervals.icu alleen van vandaag; dagscores (ziek, alcohol, stress) van
-  vandaag als die al is ingevuld, anders van gisteravond. Oudere waarden toont de kaart niet.
+  slaap, ochtendgevoel) en intervals.icu alleen van vandaag; dagscores (ziek, alcohol, stress) alleen
+  van gisteren, ook als die van vandaag al is ingevuld. Oudere waarden toont de kaart niet.
   Per signaal groen/oranje/rood:
   - HRV, rusthartslag, slaap en ochtendgevoel tegen de eigen band (28 dagen, ± 1 sd; bij
     scores minstens ± 0,5). Buiten de band is oranje, 2 dagen op rij is rood. HRV en rusthartslag ook

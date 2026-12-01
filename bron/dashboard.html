@@ -1858,8 +1858,8 @@ dialog#settings::backdrop { background: rgba(0, 0, 0, .35); -webkit-backdrop-fil
   // ================= Klaar voor zwaar? =================
   // Alleen signalen naast elkaar leggen: je eigen waarde tegenover je eigen normale bereik
   // (baseline: 28 dagen ervoor, gemiddelde ± 1 sd) of een vaste grens. Er wordt niets omgerekend.
-  // Alleen de laatste meting telt: ochtendmetingen en intervals.icu alleen van vandaag, dagscores van
-  // vandaag (al ingevuld) of anders gisteravond. Oudere waarden toont de kaart niet.
+  // Alleen de laatste meting telt: ochtendmetingen en intervals.icu alleen van vandaag, dagscores alleen
+  // van gisteren (de avond ervoor), ook als die van vandaag al is ingevuld. Andere dagen toont de kaart niet.
   const READY = [
     { key: 'hrv', morning: true, bandDir: 'low', far: true, name: 'HRV' },
     { key: 'rhr', morning: true, bandDir: 'high', far: true, name: 'Rusthartslag' },
@@ -1888,15 +1888,15 @@ dialog#settings::backdrop { background: rgba(0, 0, 0, .35); -webkit-backdrop-fil
     if (sg.key === 'stress') {
       // Totaal van privé (0–5) en werk (0–5). Privé wordt elke dag ingevuld, werk alleen op werkdagen.
       const has = (k, x) => val(k, x) != null;
-      const d = has('prive', today) ? today : has('prive', yest) ? yest : has('wStress', today) ? today : has('wStress', yest) ? yest : null;
-      if (!d) return { st: 'na', d: null, value: '–', note: 'geen stressscore gisteren of vandaag' };
+      const d = has('prive', yest) || has('wStress', yest) ? yest : null;
+      if (!d) return { st: 'na', d: null, value: '–', note: 'geen stressscore van gisteren' };
       const a = val('prive', d), b = val('wStress', d);
       const v = (a ?? 0) + (b ?? 0);
       const parts = a != null && b != null ? `privé ${fmt(a, 1)} + werk ${fmt(b, 1)}` : a != null ? 'alleen privé ingevuld' : 'alleen werk ingevuld';
       return { st: sg.fixed(v), d, value: fmt(v, 1) + ' van 10', gauge: { ...sg.zones, x: v }, note: dayTag(d) + parts + ' · ' + sg.note(v) };
     }
-    const d = val(sg.key, today) != null ? today : sg.evening && val(sg.key, yest) != null ? yest : null;
-    if (!d) return { st: 'na', d: null, value: '–', note: sg.empty || (sg.evening ? 'geen dagscore gisteren of vandaag' : 'nog niet gemeten vanochtend') };
+    const d = sg.evening ? (val(sg.key, yest) != null ? yest : null) : (val(sg.key, today) != null ? today : null);
+    if (!d) return { st: 'na', d: null, value: '–', note: sg.empty || (sg.evening ? 'geen dagscore van gisteren' : 'nog niet gemeten vanochtend') };
     const v = val(sg.key, d);
     const u = sg.unit ? ' ' + sg.unit : '';
     const value = fmtMetric(sg.key, v) + u;
