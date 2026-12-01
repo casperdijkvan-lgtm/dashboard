@@ -12,7 +12,7 @@
 <meta name="theme-color" content="#0d0d0d" media="(prefers-color-scheme: dark)">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="apple-touch-icon.png">
-<meta name="dashboard-versie" content="1c51516a3e">
+<meta name="dashboard-versie" content="15e43b0e6f">
 <style>
 /* Ontwerp: rustige, Apple-achtige kaarten op een zacht vlak; de data is het enige dat kleur draagt.
    Kleuren volgen het gevalideerde referentiepalet (categorisch, sequentieel blauw, divergerend blauw/rood). */
@@ -1858,15 +1858,16 @@ dialog#settings::backdrop { background: rgba(0, 0, 0, .35); -webkit-backdrop-fil
   // ================= Klaar voor zwaar? =================
   // Alleen signalen naast elkaar leggen: je eigen waarde tegenover je eigen normale bereik
   // (baseline: 28 dagen ervoor, gemiddelde ± 1 sd) of een vaste grens. Er wordt niets omgerekend.
-  // Ochtendmetingen: vandaag, anders gisteren. Dagscores: de laatste van vandaag of gisteren.
+  // Alleen de laatste meting telt: ochtendmetingen en intervals.icu alleen van vandaag, dagscores van
+  // vandaag (al ingevuld) of anders gisteravond. Oudere waarden toont de kaart niet.
   const READY = [
-    { key: 'hrv', bandDir: 'low', far: true, name: 'HRV' },
-    { key: 'rhr', bandDir: 'high', far: true, name: 'Rusthartslag' },
-    { key: 'mSlaap', bandDir: 'low', redAt: 4, fallback: 8, unit: 'uur', name: 'Slaap' }, // uren; 8 uur tot er genoeg dagen zijn voor een eigen normaal
-    { key: 'mGevoel', bandDir: 'low', redAt: 4, fallback: 7, name: 'Ochtendgevoel' }, // 7 tot er genoeg dagen zijn voor een eigen normaal
+    { key: 'hrv', morning: true, bandDir: 'low', far: true, name: 'HRV' },
+    { key: 'rhr', morning: true, bandDir: 'high', far: true, name: 'Rusthartslag' },
+    { key: 'mSlaap', morning: true, bandDir: 'low', redAt: 4, fallback: 8, unit: 'uur', name: 'Slaap' }, // uren; 8 uur tot er genoeg dagen zijn voor een eigen normaal
+    { key: 'mGevoel', morning: true, bandDir: 'low', redAt: 4, fallback: 7, name: 'Ochtendgevoel' }, // 7 tot er genoeg dagen zijn voor een eigen normaal
     // Vermoeidheid (ATL) verandert traag: 2 dagen boven de band zegt weinig, dus rood pas ruim erboven
     { key: 'atl', bandDir: 'high', far: true, slow: true, empty: 'geen gegevens uit intervals.icu', name: 'Vermoeidheid' },
-    { key: 'form', zones: { a: -50, b: 25, c1: -30, c2: -10, dir: 'low' }, fixed: (v) => (v < -30 ? 'bad' : v < -10 ? 'warn' : 'good'), note: (v) => (v < -30 ? 'erg vermoeid (onder −30)' : v < -10 ? 'zware periode (−10 tot −30)' : 'fris genoeg (boven −10)'), name: 'Vorm' },
+    { key: 'form', empty: 'geen gegevens uit intervals.icu', zones: { a: -50, b: 25, c1: -30, c2: -10, dir: 'low' }, fixed: (v) => (v < -30 ? 'bad' : v < -10 ? 'warn' : 'good'), note: (v) => (v < -30 ? 'erg vermoeid (onder −30)' : v < -10 ? 'zware periode (−10 tot −30)' : 'fris genoeg (boven −10)'), name: 'Vorm' },
     { key: 'ramp', zones: { a: -4, b: 16, c1: 8, c2: 12, dir: 'high' }, name: 'Opbouw fitness' },
     { key: 'ziek', evening: true, zones: { a: 0, b: 3, c1: 0.5, c2: 0.5, dir: 'high' }, fixed: (v) => (v > 0 ? 'bad' : 'good'), note: (v) => (v > 0 ? 'je gaf aan ziek te zijn' : 'niet ziek'), name: 'Ziek' },
     { key: 'alcohol', evening: true, zones: { a: 0, b: 10, c1: 2.5, c2: 5.5, dir: 'high' }, fixed: (v) => (v >= 6 ? 'bad' : v >= 3 ? 'warn' : 'good'), note: (v) => (v >= 3 ? '3 of meer' : 'minder dan 3'), name: 'Alcohol' },
@@ -1877,7 +1878,7 @@ dialog#settings::backdrop { background: rgba(0, 0, 0, .35); -webkit-backdrop-fil
     const yest = addDays(today, -1);
     const dayTag = (d) => (d === today ? '' : 'gisteren · ');
     if (sg.key === 'ramp') {
-      const d = val('ctl', today) != null ? today : val('ctl', yest) != null ? yest : null;
+      const d = val('ctl', today) != null ? today : null;
       const before = d && val('ctl', addDays(d, -7));
       if (!d || before == null) return { st: 'na', d, value: '–', note: 'geen fitness uit intervals.icu' };
       const ramp = val('ctl', d) - before;
@@ -1894,8 +1895,8 @@ dialog#settings::backdrop { background: rgba(0, 0, 0, .35); -webkit-backdrop-fil
       const parts = a != null && b != null ? `privé ${fmt(a, 1)} + werk ${fmt(b, 1)}` : a != null ? 'alleen privé ingevuld' : 'alleen werk ingevuld';
       return { st: sg.fixed(v), d, value: fmt(v, 1) + ' van 10', gauge: { ...sg.zones, x: v }, note: dayTag(d) + parts + ' · ' + sg.note(v) };
     }
-    const d = val(sg.key, today) != null ? today : val(sg.key, yest) != null ? yest : null;
-    if (!d) return { st: 'na', d: null, value: '–', note: sg.empty || (sg.evening ? 'geen dagscore gisteren of vandaag' : 'nog niet gemeten') };
+    const d = val(sg.key, today) != null ? today : sg.evening && val(sg.key, yest) != null ? yest : null;
+    if (!d) return { st: 'na', d: null, value: '–', note: sg.empty || (sg.evening ? 'geen dagscore gisteren of vandaag' : 'nog niet gemeten vanochtend') };
     const v = val(sg.key, d);
     const u = sg.unit ? ' ' + sg.unit : '';
     const value = fmtMetric(sg.key, v) + u;
@@ -1956,7 +1957,8 @@ dialog#settings::backdrop { background: rgba(0, 0, 0, .35); -webkit-backdrop-fil
     box.textContent = '';
     const v = E('div', 'ready-verdict', null, box);
     let st, title, text;
-    if (known.length < 3) {
+    // Een oordeel pas met minstens één ochtendmeting van vandaag, niet alleen op gisteravond en intervals.icu
+    if (known.length < 3 || !known.some((r) => r.sg.morning)) {
       st = 'na'; title = 'Nog te weinig metingen vandaag';
       text = 'Doe je HRV-meting en vul Ochtendscore in; dan kleurt deze kaart.';
     } else if (bad.length || warn.length >= 3) {
