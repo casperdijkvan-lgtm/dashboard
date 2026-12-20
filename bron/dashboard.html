@@ -550,6 +550,10 @@ dialog#settings::backdrop { background: rgba(0, 0, 0, .35); -webkit-backdrop-fil
         <div id="c-form"></div>
       </div>
       <div class="grid-2">
+        <div id="c-unclench"></div>
+        <div id="c-wandelingen"></div>
+      </div>
+      <div class="grid-2">
         <div id="c-unclenched"></div>
         <div id="c-ziek"></div>
       </div>
@@ -910,7 +914,11 @@ dialog#settings::backdrop { background: rgba(0, 0, 0, .35); -webkit-backdrop-fil
     robin: { label: 'Robin', src: 'scores', col: 'Robin', min: 1, max: 10, good: 'up', d: 1 },
     wHappy: { label: 'Happiness werk', short: 'Happy', src: 'work', col: 'Happiness', oldCol: 'Happyness', min: 1, max: 10, good: 'up', d: 1 },
     wStress: { label: 'Werkstress', short: 'Stress', src: 'work', col: 'Stress', min: 0, max: 5, good: 'down', zero: 'after-first', d: 1 },
-    unclenched: { label: 'Unclenched', src: 'work', col: 'Unclenched', min: 1, max: 10, good: 'up', d: 1 },
+    // Unclenched (1–10) wordt niet meer gevraagd; oude waarden blijven als historische reeks
+    unclenched: { label: 'Unclenched (oud)', short: 'Unclenched', src: 'work', col: 'Unclenched', min: 1, max: 10, good: 'up', d: 1, historic: true },
+    // Aantallen per werkdag; 0 is een echte waarde, een lege cel betekent "geen gegevens"
+    unclench: { label: 'Unclench momenten', short: 'Unclench', src: 'work', col: 'Unclench momenten', min: 0, max: 10, good: 'up', zero: true, d: 1 },
+    wandelingen: { label: 'Wandelingen', src: 'work', col: 'Wandelingen', min: 0, max: 5, good: 'up', zero: true, d: 1 },
     mSlaap: { label: 'Slaap', src: 'morning', col: 'Slaap', min: 1, max: 10, good: 'up', d: 1 },
     mWakker: { label: 'Wakker', src: 'morning', col: 'Wakker', min: 0, max: 4, zero: true, good: null, d: 1 },
     mGevoel: { label: 'Ochtendgevoel', short: 'Gevoel', src: 'morning', col: 'Gevoel', min: 1, max: 10, good: 'up', d: 1 },
@@ -932,7 +940,7 @@ dialog#settings::backdrop { background: rgba(0, 0, 0, .35); -webkit-backdrop-fil
   const GROUPS = [
     { id: 'beleving', label: 'Beleving', keys: ['happy', 'leven', 'wHappy', 'robin', 'vrienden'] },
     { id: 'belasting', label: 'Belasting', keys: ['prive', 'wStress', 'alcohol', 'drugs', 'mSlaap', 'mWakker', 'load', 'hours', 'atl', 'ctl'] },
-    { id: 'gevolgen', label: 'Gevolgen', keys: ['energie', 'mGevoel', 'hrv', 'rhr', 'unclenched', 'ziek', 'form'] },
+    { id: 'gevolgen', label: 'Gevolgen', keys: ['energie', 'mGevoel', 'hrv', 'rhr', 'unclench', 'wandelingen', 'unclenched', 'ziek', 'form'] },
   ];
 
   // ================= Toestand =================
@@ -2008,7 +2016,7 @@ dialog#settings::backdrop { background: rgba(0, 0, 0, .35); -webkit-backdrop-fil
     ['alcohol', 'hrv', 1], ['alcohol', 'happy', 1], ['alcohol', 'energie', 1], ['load', 'hrv', 1], ['load', 'energie', 1],
     ['hours', 'happy', 0], ['wStress', 'hrv', 1], ['wStress', 'happy', 0], ['prive', 'happy', 0], ['prive', 'hrv', 1],
     ['hrv', 'energie', 0], ['alcohol', 'mSlaap', 1], ['drugs', 'hrv', 1], ['drugs', 'mSlaap', 1], ['drugs', 'happy', 1], ['mSlaap', 'energie', 0], ['mSlaap', 'hrv', 0],
-    ['load', 'mSlaap', 1], ['wStress', 'mSlaap', 1], ['mWakker', 'happy', 0], ['ziek', 'happy', 0], ['unclenched', 'happy', 0], ['rhr', 'energie', 0],
+    ['load', 'mSlaap', 1], ['wStress', 'mSlaap', 1], ['mWakker', 'happy', 0], ['ziek', 'happy', 0], ['unclenched', 'happy', 0], ['unclench', 'wStress', 0], ['unclench', 'wHappy', 0], ['wandelingen', 'wStress', 0], ['wandelingen', 'energie', 0], ['rhr', 'energie', 0],
     ['vrienden', 'happy', 0], ['vrienden', 'prive', 0], ['robin', 'happy', 0], ['robin', 'prive', 0], ['mSlaap', 'robin', 0],
     ['prive', 'leven', 0], ['wStress', 'leven', 0], ['alcohol', 'leven', 1], 
     ['mWakker', 'energie', 0], ['mWakker', 'hrv', 0], ['mSlaap', 'mGevoel', 0], ['prive', 'mSlaap', 1], ['alcohol', 'rhr', 1], ['load', 'rhr', 1],
@@ -2198,7 +2206,11 @@ dialog#settings::backdrop { background: rgba(0, 0, 0, .35); -webkit-backdrop-fil
     series: [{ key: 'rhr', label: 'Rusthartslag', color: '--s1' }] });
   new TimeChart('c-form', { id: 'form', title: 'Vorm', sub: 'Fitness min vermoeidheid; boven nul = fris', kind: 'div', agg: 'none', height: 180,
     series: [{ key: 'form', label: 'Vorm', color: '--s1' }] });
-  new TimeChart('c-unclenched', { id: 'unclenched', title: 'Unclenched', sub: 'Ontspannen op het werk, uit Werkscore, 1–10', kind: 'line', smooth: true, height: 180, ...L10, empty: 'Geen werkscores in deze periode',
+  new TimeChart('c-unclench', { id: 'unclench', title: 'Unclench momenten', sub: 'Aantal per werkdag, uit Werkscore, 0–10', kind: 'bar', height: 180, y: [0, 10], yTicks: [0, 2, 4, 6, 8, 10], empty: 'Nog geen unclench momenten in deze periode',
+    series: [{ key: 'unclench', label: 'Unclench momenten', color: '--s3' }] });
+  new TimeChart('c-wandelingen', { id: 'wandelingen', title: 'Wandelingen', sub: 'Aantal per werkdag, uit Werkscore, 0–5', kind: 'bar', height: 180, y: [0, 5], yTicks: [0, 1, 2, 3, 4, 5], empty: 'Nog geen wandelingen in deze periode',
+    series: [{ key: 'wandelingen', label: 'Wandelingen', color: '--s2' }] });
+  new TimeChart('c-unclenched', { id: 'unclenched', title: 'Unclenched (oud)', sub: 'Historisch: wordt niet meer gevraagd, vervangen door unclench momenten. 1–10', kind: 'line', smooth: true, height: 180, ...L10, empty: 'Geen oude Unclenched-scores in deze periode',
     series: [{ key: 'unclenched', label: 'Unclenched', color: '--s3' }] });
   new TimeChart('c-ziek', { id: 'ziek', title: 'Ziek', sub: 'Per dag, 0–3', kind: 'bar', height: 180, y: [0, 3], yTicks: [0, 1, 2, 3], empty: 'Geen gegevens in deze periode',
     series: [{ key: 'ziek', label: 'Ziek', color: '--s2' }] });
