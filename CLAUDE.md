@@ -31,11 +31,12 @@ Het leest (alleen lezen, nooit schrijven):
 - `CFG`: paden in Dropbox, Dropbox app key, aantal dagen intervals.icu.
 - `M`: register van alle metrieken (kolomnaam `col`, bron `src`, schaal `min`/`max`, `good` up/down,
   `zero: true` als 0 een echte waarde is, `zero: 'after-first'` als nullen vóór de eerste ingevulde dag
-  "nog niet gevraagd" betekenen).
+  "nog niet gevraagd" betekenen, `historic: true` voor een reeks die niet meer wordt gevraagd).
+  Een lege cel is altijd "geen gegevens", ook bij `zero: true`.
 - `GROUPS`: de drie doelen waarop het dashboard is ingedeeld. **Beleving** (Happiness,
   Levenscontentheid, Happiness werk, Robin, Vrienden), **Belasting** (privé- en werkstress,
   alcohol, drugs, slaap, wakker, trainingsbelasting/-uren, vermoeidheid, fitness) en **Gevolgen**
-  (energie, ochtendgevoel, HRV, rusthartslag, unclenched, ziek, vorm). De tabbladen/secties heten
+  (energie, ochtendgevoel, HRV, rusthartslag, unclench momenten, wandelingen, unclenched (oud), ziek, vorm). De tabbladen/secties heten
   Overzicht, Beleving, Belasting, Gevolgen, Inzicht; `TILE_GROUPS` geeft de tegels per doel, het
   dagdetail en de Verkenner (optgroups) volgen `GROUPS`. Nieuwe metriek? Zet hem in `M`, in `GROUPS`
   en in een grafiek op het juiste tabblad.
@@ -83,7 +84,10 @@ niet, pas dan de bestanden aan (via een eenmalige omzetting in de score-apps), n
 Kolomnamen en schalen moeten overeenkomen met de vragen in `casperdijkvan-lgtm/dagscore`
 (`bron/dagscore.html` en `bron/build_site.py`). Huidige schalen: Happiness/Energie/Levenscontentheid/
 Unclenched/Slaap/Gevoel/Robin 1–10, Privestress en werk-Stress 0–5, Ziek, Drugs en Vrienden 0–3, Alcohol 0–10,
-Wakker 0–4 (halve punten). Slaap in `MorningScores.csv` is in uren en wordt door Ochtendscore berekend
+Wakker 0–4 (halve punten). In `WorkScores.csv` (sinds december 2026 geschreven door de Mac-app DevBoard,
+`casperdijkvan-lgtm/DevBoard`, `Sources/DevBoard/Werkscore.swift`) zijn `Unclench momenten` (aantal 0–10)
+en `Wandelingen` (aantal 0–5) nieuw; die kolommen zijn leeg op oudere dagen. `Unclenched` (1–10) wordt
+daar niet meer gevraagd: het dashboard toont de oude waarden als historische reeks "Unclenched (oud)". Slaap in `MorningScores.csv` is in uren en wordt door Ochtendscore berekend
 uit de kolommen `Naar bed` en `Opgestaan` (tijden als `23:30`) min Wakker. Die twee tijdkolommen toont
 het dashboard (nog) niet. Verandert daar iets, pas dan `M` en de grafieken hier aan.
 
