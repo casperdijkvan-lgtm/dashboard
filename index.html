@@ -12,7 +12,7 @@
 <meta name="theme-color" content="#0d0d0d" media="(prefers-color-scheme: dark)">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="apple-touch-icon.png">
-<meta name="dashboard-versie" content="14c788879a">
+<meta name="dashboard-versie" content="88ca43c0f1">
 <style>
 /* Ontwerp: rustige, Apple-achtige kaarten op een zacht vlak; de data is het enige dat kleur draagt.
    Kleuren volgen het gevalideerde referentiepalet (categorisch, sequentieel blauw, divergerend blauw/rood). */
@@ -545,6 +545,7 @@ dialog#settings::backdrop { background: rgba(0, 0, 0, .35); -webkit-backdrop-fil
       <div class="sec-head"><h2 class="sec-title">Gevolgen</h2><p class="sec-note" id="hrvSource"></p></div>
       <div id="c-hrv"></div>
       <div id="c-energie"></div>
+      <div id="c-ontspannen"></div>
       <div class="grid-2">
         <div id="c-rhr"></div>
         <div id="c-form"></div>
@@ -912,6 +913,7 @@ dialog#settings::backdrop { background: rgba(0, 0, 0, .35); -webkit-backdrop-fil
     drugs: { label: 'Drugs', src: 'scores', col: 'Drugs', min: 0, max: 3, good: 'down', zero: true, d: 1 },
     vrienden: { label: 'Vrienden', src: 'scores', col: 'Vrienden', min: 0, max: 3, good: 'up', zero: 'after-first', d: 1 },
     robin: { label: 'Robin', src: 'scores', col: 'Robin', min: 1, max: 10, good: 'up', d: 1 },
+    ontspannen: { label: 'Ontspannen naar bed', short: 'Ontspannen', src: 'scores', col: 'Ontspannen', min: 1, max: 10, good: 'up', d: 1 },
     wHappy: { label: 'Happiness werk', short: 'Happy', src: 'work', col: 'Happiness', oldCol: 'Happyness', min: 1, max: 10, good: 'up', d: 1 },
     wStress: { label: 'Werkstress', short: 'Stress', src: 'work', col: 'Stress', min: 0, max: 5, good: 'down', zero: 'after-first', d: 1 },
     // Unclenched (1–10) wordt niet meer gevraagd; oude waarden blijven als historische reeks
@@ -940,7 +942,7 @@ dialog#settings::backdrop { background: rgba(0, 0, 0, .35); -webkit-backdrop-fil
   const GROUPS = [
     { id: 'beleving', label: 'Beleving', keys: ['happy', 'leven', 'wHappy', 'robin', 'vrienden'] },
     { id: 'belasting', label: 'Belasting', keys: ['prive', 'wStress', 'alcohol', 'drugs', 'mSlaap', 'mWakker', 'load', 'hours', 'atl', 'ctl'] },
-    { id: 'gevolgen', label: 'Gevolgen', keys: ['energie', 'mGevoel', 'hrv', 'rhr', 'unclench', 'wandelingen', 'unclenched', 'ziek', 'form'] },
+    { id: 'gevolgen', label: 'Gevolgen', keys: ['energie', 'mGevoel', 'ontspannen', 'hrv', 'rhr', 'unclench', 'wandelingen', 'unclenched', 'ziek', 'form'] },
   ];
 
   // ================= Toestand =================
@@ -2018,6 +2020,7 @@ dialog#settings::backdrop { background: rgba(0, 0, 0, .35); -webkit-backdrop-fil
     ['hrv', 'energie', 0], ['alcohol', 'mSlaap', 1], ['drugs', 'hrv', 1], ['drugs', 'mSlaap', 1], ['drugs', 'happy', 1], ['mSlaap', 'energie', 0], ['mSlaap', 'hrv', 0],
     ['load', 'mSlaap', 1], ['wStress', 'mSlaap', 1], ['mWakker', 'happy', 0], ['ziek', 'happy', 0], ['unclenched', 'happy', 0], ['unclench', 'wStress', 0], ['unclench', 'wHappy', 0], ['wandelingen', 'wStress', 0], ['wandelingen', 'energie', 0], ['rhr', 'energie', 0],
     ['vrienden', 'happy', 0], ['vrienden', 'prive', 0], ['robin', 'happy', 0], ['robin', 'prive', 0], ['mSlaap', 'robin', 0],
+    ['ontspannen', 'mSlaap', 1], ['ontspannen', 'mWakker', 1],
     ['prive', 'leven', 0], ['wStress', 'leven', 0], ['alcohol', 'leven', 1], 
     ['mWakker', 'energie', 0], ['mWakker', 'hrv', 0], ['mSlaap', 'mGevoel', 0], ['prive', 'mSlaap', 1], ['alcohol', 'rhr', 1], ['load', 'rhr', 1],
     ['energie', 'happy', 0], ['hrv', 'happy', 0], ['mGevoel', 'happy', 0],
@@ -2202,6 +2205,8 @@ dialog#settings::backdrop { background: rgba(0, 0, 0, .35); -webkit-backdrop-fil
     series: [{ key: 'hrv', label: 'HRV', color: '--s1' }] });
   new TimeChart('c-energie', { id: 'energie', title: 'Energie en ochtendgevoel', sub: 'Energie uit Dagscore, gevoel uit Ochtendscore, 1–10', kind: 'line', smooth: true, height: 200, ...L10,
     series: [{ key: 'energie', label: 'Energie', color: '--s2' }, { key: 'mGevoel', label: 'Ochtendgevoel', color: '--s3' }] });
+  new TimeChart('c-ontspannen', { id: 'ontspannen', title: 'Ontspannen naar bed', sub: 'Hoe ontspannen ik naar bed ging, uit Dagscore, 1–10', kind: 'line', smooth: true, height: 180, ...L10, empty: 'Nog geen scores voor Ontspannen in deze periode',
+    series: [{ key: 'ontspannen', label: 'Ontspannen naar bed', color: '--s1' }] });
   new TimeChart('c-rhr', { id: 'rhr', title: 'Rusthartslag', sub: 'Slagen per minuut, ochtendmeting', kind: 'line', smooth: true, height: 180, empty: 'Nog geen rusthartslag-metingen',
     series: [{ key: 'rhr', label: 'Rusthartslag', color: '--s1' }] });
   new TimeChart('c-form', { id: 'form', title: 'Vorm', sub: 'Fitness min vermoeidheid; boven nul = fris', kind: 'div', agg: 'none', height: 180,
