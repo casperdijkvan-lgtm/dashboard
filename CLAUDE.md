@@ -70,6 +70,10 @@ Het leest (alleen lezen, nooit schrijven):
   rode statusbolletje bij een punt in de oranje zone staan.
   Ook het oordeel heeft zo'n balk: oranje telt 1 punt, rood 3. 0 punten is groen, 1–2 oranje, 3 of meer
   rood; hoe meer punten, hoe verder de punt naar links.
+- **I-tjes** (`infoBtn()`, `originRows()`, `openInfo()`): bij elk veld (tegel, signaal, grafiek, verband,
+  dagdetail, notities) een i-tje dat bron, bestand, kolom en berekening toont in `dialog#info`. Een nieuwe
+  metriek uit een CSV werkt vanzelf; bij een andere bron of berekening `originRows()` aanvullen. Verandert een
+  regel in `READY`, pas dan ook `READY_RULE` aan.
 - `buildModel()`: zet de CSV's en metingen om naar één record per datum.
 - `TimeChart` (line/bar/div/strip, week/dag, crosshair, zoom, tabelweergave), `ScatterChart`
   (verbanden met vertraging), `CalendarChart` (heatmap). Tegels, bevindingen (Pearson r), dagboek,

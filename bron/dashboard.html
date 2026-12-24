@@ -244,9 +244,11 @@ main { min-width: 0; display: flex; flex-direction: column; gap: 36px; }
 .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
 .tile { padding: 14px 14px 10px; display: flex; flex-direction: column; gap: 2px; cursor: default; }
 .tile-label { font-size: 12.5px; color: var(--ink-2); font-weight: 550; display: flex; justify-content: space-between; gap: 6px; }
+.tile-label .info-btn { margin-left: -1px; margin-right: auto; align-self: center; }
 .tile-label em { font-style: normal; color: var(--muted); font-weight: 450; }
 .tile-value { font-size: 30px; font-weight: 650; letter-spacing: -.02em; line-height: 1.15; margin-top: 4px; }
 .tile-value small { font-size: 14px; font-weight: 550; color: var(--muted); margin-left: 3px; letter-spacing: 0; }
+.tile-value .tile-kind { display: none; font-size: 12px; font-weight: 450; margin-left: 5px; }
 .tile-delta { font-size: 12px; color: var(--ink-2); display: flex; align-items: center; gap: 4px; min-height: 18px; }
 .tile-delta.good { color: var(--good); }
 .tile-delta.bad { color: var(--bad); }
@@ -283,6 +285,32 @@ main { min-width: 0; display: flex; flex-direction: column; gap: 36px; }
 .dot.st-warn { background: var(--warn); }
 .dot.st-bad { background: var(--bad); }
 .dot.st-na { background: transparent; box-shadow: 0 0 0 1.5px var(--axis) inset; }
+
+/* ---------- I-tjes: waar komt dit veld vandaan? ---------- */
+button.info-btn {
+  position: relative; border: 0; background: transparent; padding: 0; width: 18px; height: 18px; margin: -3px 0 -3px 5px;
+  display: inline-grid; place-items: center; vertical-align: middle; flex: none; border-radius: 50%; color: var(--muted); cursor: pointer;
+}
+button.info-btn::after { content: ''; position: absolute; inset: -11px; }
+button.info-btn svg { width: 15px; height: 15px; display: block; }
+button.info-btn:hover { color: var(--accent); }
+button.info-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.kv button.info-btn::after { inset: -4px -14px; }
+.card-actions button.info-btn { margin: 0 4px 0 0; }
+.day-group h4 button.info-btn { text-transform: none; }
+dialog#info {
+  border: 0; padding: 0; border-radius: 22px; background: var(--card); color: var(--ink);
+  width: min(460px, calc(100vw - 24px)); max-height: calc(100vh - 60px); max-height: calc(100dvh - 60px); overflow: auto;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, .3);
+}
+dialog#info::backdrop { background: rgba(0, 0, 0, .35); }
+.info-inner { padding: 18px 20px 20px; }
+.info-inner h2 { margin: 0; font-size: 19px; font-weight: 700; letter-spacing: -.02em; }
+.info-part { margin-top: 14px; border-top: 1px solid var(--hair); padding-top: 12px; }
+.info-part h3 { margin: 0 0 8px; font-size: 14.5px; font-weight: 650; }
+.info-part dl { margin: 0; display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 7px 12px; font-size: 13.5px; line-height: 1.4; }
+.info-part dt { color: var(--muted); }
+.info-part dd { margin: 0; overflow-wrap: anywhere; }
 
 /* ---------- Lijsten ---------- */
 .notes { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; }
@@ -426,7 +454,9 @@ dialog#settings::backdrop { background: rgba(0, 0, 0, .35); -webkit-backdrop-fil
   .card { padding: 14px 14px 12px; border-radius: 18px; }
   .tiles { gap: 10px; }
   .tile { padding: 12px 12px 8px; }
-  .tile-value { font-size: 26px; }
+  .tile-value { font-size: 26px; white-space: nowrap; }
+  .tile-label em { display: none; }
+  .tile-value .tile-kind { display: inline; }
   .tile-delta .long { display: none; }
   .tile-delta .short { display: inline; }
   .sec-head { flex-direction: column; align-items: flex-start; gap: 2px; }
@@ -594,6 +624,13 @@ dialog#settings::backdrop { background: rgba(0, 0, 0, .35); -webkit-backdrop-fil
     <button class="btn" id="loginGateLater" type="button">Later</button>
   </div>
 </div>
+
+<dialog id="info" aria-labelledby="infoTitle">
+  <div class="info-inner">
+    <div class="set-head"><h2 id="infoTitle"></h2><button class="icon-btn" type="button" id="closeInfo" aria-label="Sluiten"><svg viewBox="0 0 20 20"><path d="M5 5l10 10M15 5 5 15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div>
+    <div id="infoBody"></div>
+  </div>
+</dialog>
 
 <dialog id="settings" aria-label="Instellingen">
   <div class="set-inner">
@@ -948,6 +985,7 @@ dialog#settings::backdrop { background: rgba(0, 0, 0, .35); -webkit-backdrop-fil
   // ================= Toestand =================
   let RAW = store.get(K.cache) || {};
   let DATA = new Map();
+  let COLS = {}; // per meetwaarde de kolomnaam die echt in het bestand gevonden is
   let BOUNDS = null;
   let ROLL = new Map();
   let RANGE = { preset: store.get(K.range, '30D'), start: null, end: null, zoomFrom: null };
@@ -961,7 +999,7 @@ dialog#settings::backdrop { background: rgba(0, 0, 0, .35); -webkit-backdrop-fil
   // ================= Model opbouwen =================
   function rec(d) { let r = DATA.get(d); if (!r) { r = { date: d, acts: [] }; DATA.set(d, r); } return r; }
   function buildModel() {
-    DATA = new Map(); ROLL = new Map();
+    DATA = new Map(); ROLL = new Map(); COLS = {};
     const validDate = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s);
     const NOTE_KEY = { scores: 'note', work: 'workNote', morning: 'morningNote' };
     for (const src of ['scores', 'work', 'morning']) {
@@ -971,6 +1009,9 @@ dialog#settings::backdrop { background: rgba(0, 0, 0, .35); -webkit-backdrop-fil
       const di = t.header.indexOf('Datum');
       const ci = t.header.indexOf('Comment');
       const seen = new Set();
+      for (const [key, m] of Object.entries(M)) {
+        if (m.src === src) COLS[key] = [m.col, m.oldCol].find((c) => c && t.header.includes(c)) || null;
+      }
       t.rows.sort((a, b) => String(a[di] || '').localeCompare(String(b[di] || '')));
       for (const row of t.rows) {
         const d = (row[di] || '').trim();
@@ -1025,7 +1066,7 @@ dialog#settings::backdrop { background: rgba(0, 0, 0, .35); -webkit-backdrop-fil
         if (w.atl != null) r.atl = w.atl;
         if (w.ctl != null && w.atl != null) r.form = w.ctl - w.atl;
         if (r.hrv == null && w.hrv != null) { r.hrv = w.hrv; r.hrvIcu = true; }
-        if (r.rhr == null && w.rhr != null) r.rhr = w.rhr;
+        if (r.rhr == null && w.rhr != null) { r.rhr = w.rhr; r.rhrIcu = true; }
       }
       for (const a of RAW.icu.activities || []) {
         if (!validDate(a.d)) continue;
@@ -1119,6 +1160,92 @@ dialog#settings::backdrop { background: rgba(0, 0, 0, .35); -webkit-backdrop-fil
     return `${fa} – ${fb}`;
   }
 
+  // ================= Herkomst: het i-tje bij elk veld =================
+  // Eén plek die per meetwaarde vertelt uit welk bestand en welke kolom hij komt en wat ermee gebeurt.
+  // Nieuwe metriek in M? Uit een CSV gaat vanzelf goed; een andere bron of een berekening hoort hier.
+  const FILLED_IN = { scores: 'Dagscore', work: 'Werkscore (in DevBoard op de Mac)', morning: 'Ochtendscore' };
+  const FILE_CFG = { scores: 'scoresPath', work: 'workPath', morning: 'morningPath' };
+  const dbxPlace = (path) => 'Dropbox › ' + String(path).split('/').filter(Boolean).join(' › ');
+  const filePlace = (src) => dbxPlace((RAW[src] && RAW[src].path) || CFG[FILE_CFG[src]]);
+  const longDay = (d) => fmtDate(d, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+  const ICU_FIELD = {
+    ctl: ['Veld', 'ctl (fitness), per dag uit wellness'],
+    atl: ['Veld', 'atl (vermoeidheid), per dag uit wellness'],
+    form: ['Berekening', 'Fitness (ctl) min vermoeidheid (atl) van dezelfde dag. Dit rekent het dashboard uit.'],
+    load: ['Veld', 'icu_training_load van je activiteiten, per dag opgeteld. Een dag zonder training telt als 0.'],
+    hours: ['Veld', 'moving_time van je activiteiten, per dag opgeteld. Een dag zonder training telt als 0.'],
+  };
+  const BODY = { hrv: { col: 'rmssd', icu: 'hrvIcu', field: 'hrv' }, rhr: { col: 'hr', icu: 'rhrIcu', field: 'restingHR' } };
+  function lastValue(key) {
+    let best = null;
+    for (const [d, r] of DATA) if (r[key] != null && !(M[key].sum && r[key] === 0) && d <= todayISO() && (!best || d > best)) best = d;
+    return best ? `${longDay(best)}: ${fmtMetric(key, val(key, best))}` : 'nog geen waarde gevonden';
+  }
+  // day: alleen voor één dag; dan is precies te zeggen welke bron gebruikt is
+  function originRows(key, day) {
+    const m = M[key], rows = [];
+    const icuState = () => { if (!(icuCfg() && icuCfg().key)) rows.push(['Let op', 'intervals.icu is op dit apparaat niet gekoppeld. Dat kan bij Instellingen.']); };
+    if (m.src === 'body') {
+      const b = BODY[key], file = RAW.hrv;
+      const col = file && file.cols && file.cols[b.col];
+      const fromIcu = day && (DATA.get(day) || {})[b.icu];
+      if (fromIcu) {
+        rows.push(['Bron', 'intervals.icu, omdat HRV4Training voor deze dag geen waarde heeft'], ['Veld', `${b.field}, uit wellness`]);
+      } else {
+        rows.push(['Bron', 'HRV4Training, je ochtendmeting'],
+          ['Bestand', file && file.name ? dbxPlace(CFG.hrvFolder + '/' + file.name) + ' (de nieuwste export)' : 'nog geen export opgehaald uit ' + dbxPlace(CFG.hrvFolder)],
+          ['Kolom', file ? col || 'niet gevonden in het bestand' : '–']);
+        if (!day) rows.push(['Reserve', `Heeft HRV4Training voor een dag geen waarde, dan ${b.field} uit intervals.icu.`]);
+      }
+    } else if (m.src === 'icu') {
+      rows.push(['Bron', 'intervals.icu'], ICU_FIELD[key]);
+      icuState();
+    } else {
+      rows.push(['Ingevuld in', FILLED_IN[m.src]], ['Bestand', filePlace(m.src)],
+        ['Kolom', !RAW[m.src] ? `${m.col} (bestand nog niet opgehaald)` : COLS[key] || `${m.col} (niet gevonden in het bestand)`]);
+      if (key === 'mSlaap') rows.push(['Berekening', 'Uren, uitgerekend door Ochtendscore: opgestaan min naar bed min wakker gelegen. Dagen zonder tijden heb je zelf ingevuld.']);
+      if (m.historic) rows.push(['Let op', 'Deze vraag wordt niet meer gesteld; je ziet alleen oude waarden.']);
+      rows.push(['Telt mee', `waarden van ${m.min} tot en met ${m.max}${m.zero === 'after-first' ? '; nullen van vóór de eerste keer invullen niet' : ''}`]);
+    }
+    if (!day) rows.push(['Nieuwste', lastValue(key)]);
+    return rows;
+  }
+  // info: { title, shown: [[kop, tekst]], keys: [meetwaarden], day, extra: [{ title, rows }] }
+  function openInfo(info) {
+    $('#infoTitle').textContent = info.title;
+    const body = $('#infoBody');
+    body.textContent = '';
+    const part = (title, rows) => {
+      const el = E('div', 'info-part', null, body);
+      if (title) E('h3', null, title, el);
+      const dl = E('dl', null, null, el);
+      for (const [k, v] of rows) { E('dt', null, k, dl); E('dd', null, v, dl); }
+    };
+    const keys = info.keys || [];
+    if (info.shown && info.shown.length) part(null, info.shown);
+    for (const k of keys) part(keys.length > 1 || M[k].label !== info.title ? M[k].label : 'Waar het vandaan komt', originRows(k, info.day));
+    for (const x of info.extra || []) part(x.title, x.rows);
+    if (RAW.at) part(null, [['Opgehaald', new Date(RAW.at).toLocaleString('nl-NL', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })]]);
+    const dl = $('#info');
+    if (!dl.open) { if (dl.showModal) dl.showModal(); else dl.setAttribute('open', ''); }
+    dl.scrollTop = 0;
+  }
+  function infoBtn(parent, name, getInfo) {
+    const b = E('button', 'info-btn', null, parent);
+    b.type = 'button';
+    b.setAttribute('aria-label', `Waar ${/^(de (notities|verbanden)|notities|trainingen)$/i.test(name) ? 'komen' : 'komt'} ${name} vandaan?`);
+    b.setAttribute('aria-haspopup', 'dialog');
+    const g = S('svg', { viewBox: '0 0 16 16', 'aria-hidden': 'true' }, b);
+    S('circle', { cx: 8, cy: 8, r: 6.6, fill: 'none', stroke: 'currentColor', 'stroke-width': 1.3 }, g);
+    S('circle', { cx: 8, cy: 5, r: 0.95, fill: 'currentColor' }, g);
+    S('path', { d: 'M8 7.4v3.9', stroke: 'currentColor', 'stroke-width': 1.5, 'stroke-linecap': 'round', fill: 'none' }, g);
+    // het i-tje staat vaak in een regel die zelf ook aanklikbaar is
+    b.addEventListener('click', (e) => { e.stopPropagation(); openInfo(getInfo()); });
+    b.addEventListener('keydown', (e) => { if (e.key !== 'Escape') e.stopPropagation(); });
+    return b;
+  }
+  const noteOrigin = (srcs) => srcs.map((src) => ({ title: FILLED_IN[src].split(' ')[0], rows: [['Ingevuld in', FILLED_IN[src]], ['Bestand', filePlace(src)], ['Kolom', 'Comment']] }));
+
   // ================= Schaal en assen =================
   function niceTicks(lo, hi, count = 4) {
     if (lo === hi) { hi = lo + 1; lo = lo - 1; }
@@ -1179,6 +1306,7 @@ dialog#settings::backdrop { background: rgba(0, 0, 0, .35); -webkit-backdrop-fil
       E('h3', null, spec.title, titles);
       this.sub = E('p', 'card-sub', spec.sub || '', titles);
       const actions = E('div', 'card-actions', null, head);
+      infoBtn(actions, spec.title, () => ({ title: spec.title, shown: [['Je ziet', this.shownText()]], keys: spec.series.map((x) => x.key) }));
       this.tableBtn = E('button', 'chip-btn', 'Tabel', actions);
       this.tableBtn.type = 'button';
       this.tableBtn.setAttribute('aria-pressed', 'false');
@@ -1218,6 +1346,12 @@ dialog#settings::backdrop { background: rgba(0, 0, 0, .35); -webkit-backdrop-fil
       let raf = 0;
       new ResizeObserver(() => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => this.render()); }).observe(this.plot);
       CHARTS.push(this);
+    }
+    shownText() {
+      const week = !!(this.buckets()[0] || {}).week, sum = this.spec.series.some((x) => M[x.key].sum);
+      const how = week ? (sum ? 'de som per week' : 'het gemiddelde per week')
+        : SMOOTH && this.spec.smooth ? 'het gemiddelde van 7 dagen (de dag zelf en de 6 ervoor)' : 'de waarde per dag';
+      return `${how}, ${rangeText()}`;
     }
     visibleSeries() { return this.spec.series.filter((s) => !this.hidden.has(s.key)); }
     buckets() {
@@ -1584,6 +1718,9 @@ dialog#settings::backdrop { background: rgba(0, 0, 0, .35); -webkit-backdrop-fil
       const t = E('div', 'card-titles', null, head);
       E('h3', null, 'Verkenner', t);
       E('p', 'card-sub', 'Zet twee meetwaarden tegen elkaar', t);
+      infoBtn(E('div', 'card-actions', null, head), 'de verkenner', () => ({ title: 'Verkenner',
+        shown: [['Je ziet', `elke stip is een dag waarop beide waarden bekend zijn${this.st.lag ? '; Y is van de dag erna' : ''}, ${rangeText()}`]],
+        keys: [...new Set([this.st.x, this.st.y])] }));
       const ctr = E('div', 'explorer-controls', null, host);
       const mk = (label, opts, value, onChange) => {
         const l = E('label', null, label, ctr);
@@ -1697,6 +1834,7 @@ dialog#settings::backdrop { background: rgba(0, 0, 0, .35); -webkit-backdrop-fil
       const t = E('div', 'card-titles', null, head);
       E('h3', null, 'Kalender', t);
       this.sub = E('p', 'card-sub', 'Elke dag één vakje', t);
+      infoBtn(E('div', 'card-actions', null, head), 'de kalender', () => ({ title: 'Kalender', shown: [['Je ziet', `de waarde per dag, ${rangeText()}`]], keys: [this.key] }));
       const ctr = E('div', 'explorer-controls', null, host);
       const l = E('label', null, 'Toon', ctr);
       const s = E('select', null, null, l);
@@ -1814,6 +1952,10 @@ dialog#settings::backdrop { background: rgba(0, 0, 0, .35); -webkit-backdrop-fil
       const tile = E('div', 'card tile', null, box);
       const lab = E('div', 'tile-label', null, tile);
       E('span', null, m.label, lab);
+      infoBtn(lab, m.label, () => {
+        const n = eachDay(RANGE.start, RANGE.end).filter((d) => val(t.key, d) != null).length;
+        return { title: m.label, shown: [['Je ziet', `${t.total ? 'het totaal' : 'het gemiddelde'} van ${n} ${n === 1 ? 'dag' : 'dagen'} met een waarde, ${rangeText()}`]], keys: [t.key] };
+      });
       E('em', null, t.total ? 'totaal' : 'gem.', lab);
       const value = E('div', 'tile-value', null, tile);
       if (t.key === 'hours') {
@@ -1823,6 +1965,7 @@ dialog#settings::backdrop { background: rgba(0, 0, 0, .35); -webkit-backdrop-fil
         value.textContent = cur == null ? '–' : fmt(cur, m.d);
         if (cur != null && m.unit) E('small', null, m.unit, value);
       }
+      E('small', 'tile-kind', t.total ? 'totaal' : 'gem.', value); // alleen op de iPhone; op de Mac staat dit naast de naam
       const delta = E('div', 'tile-delta', null, tile);
       if (cur != null && prev != null) {
         const dd = t.total ? (m.d || 0) : Math.max(1, m.d);
@@ -1883,6 +2026,26 @@ dialog#settings::backdrop { background: rgba(0, 0, 0, .35); -webkit-backdrop-fil
     { key: 'alcohol', evening: true, zones: { a: 0, b: 10, c1: 2.5, c2: 5.5, dir: 'high' }, fixed: (v) => (v >= 6 ? 'bad' : v >= 3 ? 'warn' : 'good'), note: (v) => (v >= 3 ? '3 of meer' : 'minder dan 3'), name: 'Alcohol' },
     { key: 'stress', evening: true, zones: { a: 0, b: 10, c1: 4.5, c2: 7.5, dir: 'high' }, fixed: (v) => (v >= 8 ? 'bad' : v >= 5 ? 'warn' : 'good'), note: (v) => (v >= 8 ? 'erg hoog' : v >= 5 ? 'hoog' : 'niet hoog'), name: 'Stress' },
   ];
+  // Regels in woorden, voor het i-tje; gelijk houden met READY en readySignal
+  const READY_RULE = {
+    hrv: 'Oranje onder je normale bereik. Rood als dat 2 dagen op rij is, of als het er ver onder ligt.',
+    rhr: 'Oranje boven je normale bereik. Rood als dat 2 dagen op rij is, of als het er ver boven ligt.',
+    mSlaap: 'Oranje onder je normale bereik. Rood als dat 2 dagen op rij is, of bij 4 uur of minder. Tot er genoeg dagen zijn geldt 8 uur als normaal.',
+    mGevoel: 'Oranje onder je normale bereik. Rood als dat 2 dagen op rij is, of bij 4 of lager. Tot er genoeg dagen zijn geldt 7 als normaal.',
+    atl: 'Oranje boven je normale bereik, rood als het er ver boven ligt.',
+    form: 'Oranje onder −10, rood onder −30.',
+    ramp: 'Fitness van vandaag min die van 7 dagen geleden. Oranje boven 8 per week, rood boven 12.',
+    ziek: 'Rood zodra je meer dan 0 invult.',
+    alcohol: 'Oranje vanaf 3, rood vanaf 6.',
+    stress: 'Privéstress plus werkstress. Zonder werkscore telt alleen privé. Oranje vanaf 5, rood vanaf 8.',
+  };
+  function readyInfo(r) {
+    const k = r.sg.key, d = r.d || (r.sg.evening ? addDays(todayISO(), -1) : todayISO());
+    const shown = [['Je ziet', r.d ? `${r.value}, van ${longDay(d)}` : `niets: ${r.note}`],
+      ['Welke dag', r.sg.evening ? 'altijd de dagscore van gisteren' : 'alleen vandaag'], ['Kleur', READY_RULE[k]]];
+    if (r.sg.bandDir) shown.push(['Normaal', 'het gemiddelde van de 28 dagen ervoor, plus en min één standaardafwijking (minstens 10 metingen)']);
+    return { title: r.sg.name, shown, keys: k === 'stress' ? ['prive', 'wStress'] : k === 'ramp' ? ['ctl'] : [k], day: r.d && k !== 'ramp' ? d : null };
+  }
   const ST_WORD = { good: 'goed', warn: 'let op', bad: 'niet goed', na: 'geen gegevens' };
   function readySignal(sg, today) {
     const yest = addDays(today, -1);
@@ -2001,6 +2164,7 @@ dialog#settings::backdrop { background: rgba(0, 0, 0, .35); -webkit-backdrop-fil
       dot.setAttribute('role', 'img');
       dot.setAttribute('aria-label', ST_WORD[r.st]);
       const l = E('span', 'rl', r.sg.name, li);
+      infoBtn(l, r.sg.name, () => readyInfo(r));
       E('small', null, r.note, l);
       E('span', 'rv', r.value, li);
       drawGauge(li, r);
@@ -2053,6 +2217,7 @@ dialog#settings::backdrop { background: rgba(0, 0, 0, .35); -webkit-backdrop-fil
       const txt = E('div', null, null, li);
       const dir = f.r > 0 ? 'hoger' : 'lager';
       E('p', null, `Meer ${M[f.xk].label.toLowerCase()} → ${M[f.yk].label.toLowerCase()}${f.lag ? ' de dag erna' : ''} ${dir}`, txt);
+      infoBtn(txt.lastChild, 'dit verband', () => ({ title: 'Verband', shown: [['Berekening', `Correlatie (Pearson r = ${fmt(f.r, 2)}) over ${f.n} dagen waarop beide waarden bekend zijn${f.lag ? '; de tweede is van de dag erna' : ''}, ${rangeText()}`]], keys: [f.xk, f.yk] }));
       E('small', null, `${strength(f.r)} verband · r = ${fmt(f.r, 2)} · ${f.n} dagen`, txt);
       li.tabIndex = 0;
       const open = () => {
@@ -2111,15 +2276,16 @@ dialog#settings::backdrop { background: rgba(0, 0, 0, .35); -webkit-backdrop-fil
     };
     nb('Vorige dag', -1, 'M12.5 4.5 7 10l5.5 5.5');
     nb('Volgende dag', 1, 'M7.5 4.5 13 10l-5.5 5.5');
-    const group = (title, keys, notes, extra) => {
+    const group = (title, keys, notes, extra, info) => {
       const present = keys.filter((k) => r[k] != null);
       if (!present.length && !notes && !extra) return;
       const g = E('div', 'day-group', null, box);
-      E('h4', null, title, g);
+      const h = E('h4', null, title, g);
+      if (info) infoBtn(h, title.toLowerCase(), info);
       if (present.length) {
         const dl = E('dl', 'kv', null, g);
         for (const k of present) {
-          E('dt', null, M[k].label, dl);
+          infoBtn(E('dt', null, M[k].label, dl), M[k].label, () => ({ title: M[k].label, shown: [['Je ziet', `${fmtMetric(k, r[k])}, van ${longDay(d)}`]], keys: [k], day: d }));
           const dd = E('dd', null, fmtMetric(k, r[k]), dl);
           if (k === 'hrv') { const bl = baseline('hrv', d); if (bl) E('small', null, `normaal ${fmt(bl.lo, 0)}–${fmt(bl.hi, 0)}`, dd); }
         }
@@ -2137,12 +2303,12 @@ dialog#settings::backdrop { background: rgba(0, 0, 0, .35); -webkit-backdrop-fil
         E('span', null, `${a.type || 'Training'}${a.name ? ' · ' + a.name : ''}`, li);
         E('b', null, `${fmtHours((a.sec || 0) / 3600)}${a.load ? ' · ' + fmt(a.load, 0) : ''}`, li);
       }
-    } : null);
+    } : null, acts.length ? () => ({ title: 'Trainingen', extra: [{ title: 'Waar het vandaan komt', rows: [['Bron', 'intervals.icu, je activiteiten van deze dag'], ['Je ziet', 'soort, naam, duur (moving_time) en belasting (icu_training_load)']] }] }) : null);
     group('Gevolgen', GROUPS[2].keys, null);
     const notes = [['Dag', r.note], ['Werk', r.workNote], ['Ochtend', r.morningNote]].filter((n) => n[1]);
     if (notes.length) group('Notities', [], null, (g) => {
       for (const [tag, text] of notes) { const q = E('p', 'quote', null, g); E('span', 'note-tag', tag, q); q.append(text); }
-    });
+    }, () => ({ title: 'Notities', extra: noteOrigin([r.note && 'scores', r.workNote && 'work', r.morningNote && 'morning'].filter(Boolean)) }));
     if (box.childElementCount <= 1) E('p', 'day-empty', 'Geen gegevens voor deze dag.', box);
   }
   function renderDayPanel(d) { if (isWide()) fillDay($('#dayPanel'), d); }
@@ -2420,7 +2586,19 @@ dialog#settings::backdrop { background: rgba(0, 0, 0, .35); -webkit-backdrop-fil
   $('#settingsRefresh').addEventListener('click', refresh);
   $('#sheetBackdrop').addEventListener('click', closeSheet);
   $('#sheetDone').addEventListener('click', closeSheet);
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#sheet').hidden) closeSheet(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#sheet').hidden && !$('#info').open) closeSheet(); });
+  $('#closeInfo').addEventListener('click', () => $('#info').close());
+  $('#info').addEventListener('click', (e) => { if (e.target === $('#info')) $('#info').close(); });
+  const cardInfo = (id, name, info) => infoBtn(E('div', 'card-actions', null, $(`#${id} .card-head`)), name, info);
+  cardInfo('readyCard', 'het oordeel', () => ({ title: 'Klaar voor zwaar?', shown: [
+    ['Oordeel', 'Rood bij één rood signaal of minstens 3 oranje. Oranje bij 1 of 2 oranje. Anders groen.'],
+    ['Balk', 'Oranje telt 1 punt, rood 3. Hoe meer punten, hoe verder de punt naar links.'],
+    ['Minimaal', '3 signalen met gegevens, waarvan minstens één ochtendmeting van vandaag.'],
+    ['Bronnen', 'HRV4Training, Ochtendscore, Dagscore, Werkscore en intervals.icu. Het i-tje bij elk signaal zegt precies welke.']] }));
+  cardInfo('findCard', 'de verbanden', () => ({ title: 'Opvallend', shown: [
+    ['Berekening', 'Het dashboard vergelijkt vaste paren van je meetwaarden en toont de 3 sterkste verbanden (r van minstens 0,25, minstens 12 dagen).'],
+    ['Periode', rangeText()], ['Bronnen', 'Het i-tje bij elk verband zegt waar de twee waarden vandaan komen.']] }));
+  for (const id of ['notesCard', 'diaryCard']) cardInfo(id, 'de notities', () => ({ title: 'Notities', extra: noteOrigin(['scores', 'work']) }));
   // sleep het blad omlaag om te sluiten
   (() => {
     const sh = $('#sheet');
