@@ -12,7 +12,7 @@
 <meta name="theme-color" content="#0d0d0d" media="(prefers-color-scheme: dark)">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="apple-touch-icon.png">
-<meta name="dashboard-versie" content="48c0940442">
+<meta name="dashboard-versie" content="ba6fcdf2fc">
 <style>
 /* Ontwerp: rustige, Apple-achtige kaarten op een zacht vlak; de data is het enige dat kleur draagt.
    Kleuren volgen het gevalideerde referentiepalet (categorisch, sequentieel blauw, divergerend blauw/rood). */
@@ -2121,11 +2121,19 @@ dialog#settings::backdrop { background: rgba(0, 0, 0, .35); -webkit-backdrop-fil
     });
     E('b', null, null, box).style.left = pct(g.x) + '%';
   }
+  // Hoe ver een oranje signaal in het oranje zit: 0 = net over de grens met groen, 1 = tegen rood aan
+  function orangeDepth(g) {
+    if (!g || g.c2 === g.c1) return 1;
+    const f = (g.x - g.c1) / (g.c2 - g.c1);
+    return Math.max(0, Math.min(1, g.dir === 'low' ? 1 - f : f));
+  }
   function renderReady() {
     const today = todayISO();
     const res = READY.map((sg) => ({ sg, ...readySignal(sg, today) }));
     const known = res.filter((r) => r.st !== 'na');
     const bad = res.filter((r) => r.st === 'bad'), warn = res.filter((r) => r.st === 'warn');
+    // Oranje telt mee naar diepte (0–1), rood telt 2. Vanaf 2 is het oordeel rood.
+    const pts = 2 * bad.length + warn.reduce((sum, r) => sum + orangeDepth(r.gauge), 0);
     const box = $('#readyVerdict');
     box.textContent = '';
     const v = E('div', 'ready-verdict', null, box);
@@ -2134,7 +2142,7 @@ dialog#settings::backdrop { background: rgba(0, 0, 0, .35); -webkit-backdrop-fil
     if (known.length < 3 || !known.some((r) => r.sg.morning)) {
       st = 'na'; title = 'Nog te weinig metingen vandaag';
       text = 'Doe je HRV-meting en vul Ochtendscore in; dan kleurt deze kaart.';
-    } else if (bad.length || warn.length >= 3) {
+    } else if (pts >= 2) {
       st = 'bad'; title = 'Liever rustig aan vandaag';
     } else if (warn.length) {
       st = 'warn'; title = 'Kan, maar let op';
@@ -2152,9 +2160,8 @@ dialog#settings::backdrop { background: rgba(0, 0, 0, .35); -webkit-backdrop-fil
     const t = E('div', null, null, v);
     E('b', 'verdict-title', title, t);
     E('p', null, text, t);
-    // Oordeel als balk: oranje telt 1, rood telt 3. 0 = groen, 1–2 = oranje, 3 of meer = rood (zelfde regel als hierboven)
-    const pts = warn.length + 3 * bad.length;
-    const pos = pts === 0 ? 5 / 6 : pts === 1 ? 0.6 : pts === 2 ? 0.4 : Math.max(0.03, 0.29 - (pts - 3) * 0.04);
+    // Oordeel als balk: groen vast in het midden; oranje schuift van de groene naar de rode grens; daarna verder in rood
+    const pos = !bad.length && !warn.length ? 5 / 6 : pts < 2 ? 0.64 - (pts / 2) * 0.28 : Math.max(0.03, 0.3 - (pts - 2) * 0.05);
     drawGauge(t, { sg: { name: 'Oordeel' }, st, value: title, gauge: st === 'na' ? null : { a: 0, b: 1, c1: 1 / 3, c2: 2 / 3, dir: 'low', x: pos } });
     const list = $('#readyList');
     list.textContent = '';
@@ -2591,8 +2598,8 @@ dialog#settings::backdrop { background: rgba(0, 0, 0, .35); -webkit-backdrop-fil
   $('#info').addEventListener('click', (e) => { if (e.target === $('#info')) $('#info').close(); });
   const cardInfo = (id, name, info) => infoBtn(E('div', 'card-actions', null, $(`#${id} .card-head`)), name, info);
   cardInfo('readyCard', 'het oordeel', () => ({ title: 'Klaar voor zwaar?', shown: [
-    ['Oordeel', 'Rood bij één rood signaal of minstens 3 oranje. Oranje bij 1 of 2 oranje. Anders groen.'],
-    ['Balk', 'Oranje telt 1 punt, rood 3. Hoe meer punten, hoe verder de punt naar links.'],
+    ['Oordeel', 'Rood bij één rood signaal, of als de oranje signalen samen 2 punten halen. Oranje bij minder. Groen als alles groen is.'],
+    ['Balk', 'Een oranje signaal telt van 0 punten (net over de grens met groen) tot 1 punt (tegen rood aan). Hoe meer punten, hoe verder de punt naar links.'],
     ['Minimaal', '3 signalen met gegevens, waarvan minstens één ochtendmeting van vandaag.'],
     ['Bronnen', 'HRV4Training, Ochtendscore, Dagscore, Werkscore en intervals.icu. Het i-tje bij elk signaal zegt precies welke.']] }));
   cardInfo('findCard', 'de verbanden', () => ({ title: 'Opvallend', shown: [

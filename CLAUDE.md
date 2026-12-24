@@ -60,7 +60,8 @@ Het leest (alleen lezen, nooit schrijven):
   - Stress (totaal van privé en werk, 0–10; op dagen zonder werkscore alleen privé): vanaf 5 oranje,
     vanaf 8 rood.
 
-  Oordeel: rood als er één rood signaal is of minstens 3 oranje, oranje bij 1–2 oranje, anders groen.
+  Oordeel: een oranje signaal telt naar hoe ver het in het oranje zit (`orangeDepth()`, 0 tot 1), een rood
+  signaal telt 2. Vanaf 2 punten rood, daaronder oranje zodra er een oranje signaal is, anders groen.
   Bij minder dan 3 signalen met gegevens, of zonder ochtendmeting van vandaag: "nog te weinig metingen". Zijn HRV laag en rusthartslag hoog
   op dezelfde dag, dan komt er een extra regel over mogelijk ziek worden. De grenzen zijn een eerste
   keuze en mogen worden bijgesteld.
@@ -68,8 +69,7 @@ Het leest (alleen lezen, nooit schrijven):
   Elk signaal heeft een balk (`drawGauge`) met rood, oranje en groen en een punt op de waarde. De zones
   zijn dezelfde grenzen als hierboven. Ziek heeft bewust geen oranje. Bij "2 dagen op rij" kan het
   rode statusbolletje bij een punt in de oranje zone staan.
-  Ook het oordeel heeft zo'n balk: oranje telt 1 punt, rood 3. 0 punten is groen, 1–2 oranje, 3 of meer
-  rood; hoe meer punten, hoe verder de punt naar links.
+  Ook het oordeel heeft zo'n balk, met dezelfde punten: hoe meer punten, hoe verder de punt naar links.
 - **I-tjes** (`infoBtn()`, `originRows()`, `openInfo()`): bij elk veld (tegel, signaal, grafiek, verband,
   dagdetail, notities) een i-tje dat bron, bestand, kolom en berekening toont in `dialog#info`. Een nieuwe
   metriek uit een CSV werkt vanzelf; bij een andere bron of berekening `originRows()` aanvullen. Verandert een
