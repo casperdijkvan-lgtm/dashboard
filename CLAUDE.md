@@ -60,8 +60,13 @@ Het leest (alleen lezen, nooit schrijven):
   - Stress (totaal van privé en werk, 0–10; op dagen zonder werkscore alleen privé): vanaf 5 oranje,
     vanaf 8 rood.
 
-  Oordeel: een oranje signaal telt naar hoe ver het in het oranje zit (`orangeDepth()`, 0 tot 1), een rood
-  signaal telt 2. Vanaf 2 punten rood, daaronder oranje zodra er een oranje signaal is, anders groen.
+  Oordeel: elk signaal heeft een gewicht (`w` in `READY`). Oranje telt naar hoe ver het in het oranje zit
+  (`orangeDepth()`, 0 tot 1) keer het gewicht, rood telt 2 keer het gewicht. Vanaf 2 punten rood, daaronder
+  oranje zodra er een oranje of rood signaal is, anders groen. Gewichten (december 2026, door de gebruiker
+  goedgekeurd): slaap en ochtendgevoel 1,5; HRV, rusthartslag, alcohol, stress en opbouw fitness 0,75; vorm
+  en vermoeidheid 0,5; ziek 1 (geen oranje, dus altijd rood). De volgorde steunt op literatuur (subjectief
+  gevoel en slaap sterker dan rusthartslag/HRV en CTL/ATL-maten); de getallen zelf zijn een inschatting. HRV en
+  rusthartslag, en vorm en vermoeidheid, zijn bewust lager omdat ze uit dezelfde meting of bron komen.
   Bij minder dan 3 signalen met gegevens, of zonder ochtendmeting van vandaag: "nog te weinig metingen". Zijn HRV laag en rusthartslag hoog
   op dezelfde dag, dan komt er een extra regel over mogelijk ziek worden. De grenzen zijn een eerste
   keuze en mogen worden bijgesteld.

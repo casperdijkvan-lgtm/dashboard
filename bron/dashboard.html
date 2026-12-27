@@ -2013,18 +2013,20 @@ dialog#settings::backdrop { background: rgba(0, 0, 0, .35); -webkit-backdrop-fil
   // (baseline: 28 dagen ervoor, gemiddelde ± 1 sd) of een vaste grens. Er wordt niets omgerekend.
   // Alleen de laatste meting telt: ochtendmetingen en intervals.icu alleen van vandaag, dagscores alleen
   // van gisteren (de avond ervoor), ook als die van vandaag al is ingevuld. Andere dagen toont de kaart niet.
+  // w = gewicht in het oordeel. Volgorde op basis van onderzoek, getallen zijn een inschatting (zie CLAUDE.md).
+  // Ziek heeft geen oranje: 1 × 2 punten maakt het oordeel altijd rood.
   const READY = [
-    { key: 'hrv', morning: true, bandDir: 'low', far: true, name: 'HRV' },
-    { key: 'rhr', morning: true, bandDir: 'high', far: true, name: 'Rusthartslag' },
-    { key: 'mSlaap', morning: true, bandDir: 'low', redAt: 4, fallback: 8, unit: 'uur', name: 'Slaap' }, // uren; 8 uur tot er genoeg dagen zijn voor een eigen normaal
-    { key: 'mGevoel', morning: true, bandDir: 'low', redAt: 4, fallback: 7, name: 'Ochtendgevoel' }, // 7 tot er genoeg dagen zijn voor een eigen normaal
+    { key: 'hrv', w: 0.75, morning: true, bandDir: 'low', far: true, name: 'HRV' },
+    { key: 'rhr', w: 0.75, morning: true, bandDir: 'high', far: true, name: 'Rusthartslag' },
+    { key: 'mSlaap', w: 1.5, morning: true, bandDir: 'low', redAt: 4, fallback: 8, unit: 'uur', name: 'Slaap' }, // uren; 8 uur tot er genoeg dagen zijn voor een eigen normaal
+    { key: 'mGevoel', w: 1.5, morning: true, bandDir: 'low', redAt: 4, fallback: 7, name: 'Ochtendgevoel' }, // 7 tot er genoeg dagen zijn voor een eigen normaal
     // Vermoeidheid (ATL) verandert traag: 2 dagen boven de band zegt weinig, dus rood pas ruim erboven
-    { key: 'atl', bandDir: 'high', far: true, slow: true, empty: 'geen gegevens uit intervals.icu', name: 'Vermoeidheid' },
-    { key: 'form', empty: 'geen gegevens uit intervals.icu', zones: { a: -50, b: 25, c1: -30, c2: -10, dir: 'low' }, fixed: (v) => (v < -30 ? 'bad' : v < -10 ? 'warn' : 'good'), note: (v) => (v < -30 ? 'erg vermoeid (onder −30)' : v < -10 ? 'zware periode (−10 tot −30)' : 'fris genoeg (boven −10)'), name: 'Vorm' },
-    { key: 'ramp', zones: { a: -4, b: 16, c1: 8, c2: 12, dir: 'high' }, name: 'Opbouw fitness' },
-    { key: 'ziek', evening: true, zones: { a: 0, b: 3, c1: 0.5, c2: 0.5, dir: 'high' }, fixed: (v) => (v > 0 ? 'bad' : 'good'), note: (v) => (v > 0 ? 'je gaf aan ziek te zijn' : 'niet ziek'), name: 'Ziek' },
-    { key: 'alcohol', evening: true, zones: { a: 0, b: 10, c1: 2.5, c2: 5.5, dir: 'high' }, fixed: (v) => (v >= 6 ? 'bad' : v >= 3 ? 'warn' : 'good'), note: (v) => (v >= 3 ? '3 of meer' : 'minder dan 3'), name: 'Alcohol' },
-    { key: 'stress', evening: true, zones: { a: 0, b: 10, c1: 4.5, c2: 7.5, dir: 'high' }, fixed: (v) => (v >= 8 ? 'bad' : v >= 5 ? 'warn' : 'good'), note: (v) => (v >= 8 ? 'erg hoog' : v >= 5 ? 'hoog' : 'niet hoog'), name: 'Stress' },
+    { key: 'atl', w: 0.5, bandDir: 'high', far: true, slow: true, empty: 'geen gegevens uit intervals.icu', name: 'Vermoeidheid' },
+    { key: 'form', w: 0.5, empty: 'geen gegevens uit intervals.icu', zones: { a: -50, b: 25, c1: -30, c2: -10, dir: 'low' }, fixed: (v) => (v < -30 ? 'bad' : v < -10 ? 'warn' : 'good'), note: (v) => (v < -30 ? 'erg vermoeid (onder −30)' : v < -10 ? 'zware periode (−10 tot −30)' : 'fris genoeg (boven −10)'), name: 'Vorm' },
+    { key: 'ramp', w: 0.75, zones: { a: -4, b: 16, c1: 8, c2: 12, dir: 'high' }, name: 'Opbouw fitness' },
+    { key: 'ziek', w: 1, evening: true, zones: { a: 0, b: 3, c1: 0.5, c2: 0.5, dir: 'high' }, fixed: (v) => (v > 0 ? 'bad' : 'good'), note: (v) => (v > 0 ? 'je gaf aan ziek te zijn' : 'niet ziek'), name: 'Ziek' },
+    { key: 'alcohol', w: 0.75, evening: true, zones: { a: 0, b: 10, c1: 2.5, c2: 5.5, dir: 'high' }, fixed: (v) => (v >= 6 ? 'bad' : v >= 3 ? 'warn' : 'good'), note: (v) => (v >= 3 ? '3 of meer' : 'minder dan 3'), name: 'Alcohol' },
+    { key: 'stress', w: 0.75, evening: true, zones: { a: 0, b: 10, c1: 4.5, c2: 7.5, dir: 'high' }, fixed: (v) => (v >= 8 ? 'bad' : v >= 5 ? 'warn' : 'good'), note: (v) => (v >= 8 ? 'erg hoog' : v >= 5 ? 'hoog' : 'niet hoog'), name: 'Stress' },
   ];
   // Regels in woorden, voor het i-tje; gelijk houden met READY en readySignal
   const READY_RULE = {
@@ -2042,7 +2044,8 @@ dialog#settings::backdrop { background: rgba(0, 0, 0, .35); -webkit-backdrop-fil
   function readyInfo(r) {
     const k = r.sg.key, d = r.d || (r.sg.evening ? addDays(todayISO(), -1) : todayISO());
     const shown = [['Je ziet', r.d ? `${r.value}, van ${longDay(d)}` : `niets: ${r.note}`],
-      ['Welke dag', r.sg.evening ? 'altijd de dagscore van gisteren' : 'alleen vandaag'], ['Kleur', READY_RULE[k]]];
+      ['Welke dag', r.sg.evening ? 'altijd de dagscore van gisteren' : 'alleen vandaag'], ['Kleur', READY_RULE[k]],
+      ['Gewicht', k === 'ziek' ? 'maakt het oordeel altijd rood' : `${fmt(r.sg.w, 2)} (oranje telt tot ${fmt(r.sg.w, 2)} punt, rood ${fmt(2 * r.sg.w, 1)}; vanaf 2 is het oordeel rood)`]];
     if (r.sg.bandDir) shown.push(['Normaal', 'het gemiddelde van de 28 dagen ervoor, plus en min één standaardafwijking (minstens 10 metingen)']);
     return { title: r.sg.name, shown, keys: k === 'stress' ? ['prive', 'wStress'] : k === 'ramp' ? ['ctl'] : [k], day: r.d && k !== 'ramp' ? d : null };
   }
@@ -2132,8 +2135,8 @@ dialog#settings::backdrop { background: rgba(0, 0, 0, .35); -webkit-backdrop-fil
     const res = READY.map((sg) => ({ sg, ...readySignal(sg, today) }));
     const known = res.filter((r) => r.st !== 'na');
     const bad = res.filter((r) => r.st === 'bad'), warn = res.filter((r) => r.st === 'warn');
-    // Oranje telt mee naar diepte (0–1), rood telt 2. Vanaf 2 is het oordeel rood.
-    const pts = 2 * bad.length + warn.reduce((sum, r) => sum + orangeDepth(r.gauge), 0);
+    // Oranje telt mee naar diepte (0–1) × gewicht, rood 2 × gewicht. Vanaf 2 punten is het oordeel rood.
+    const pts = bad.reduce((sum, r) => sum + 2 * r.sg.w, 0) + warn.reduce((sum, r) => sum + orangeDepth(r.gauge) * r.sg.w, 0);
     const box = $('#readyVerdict');
     box.textContent = '';
     const v = E('div', 'ready-verdict', null, box);
@@ -2144,7 +2147,7 @@ dialog#settings::backdrop { background: rgba(0, 0, 0, .35); -webkit-backdrop-fil
       text = 'Doe je HRV-meting en vul Ochtendscore in; dan kleurt deze kaart.';
     } else if (pts >= 2) {
       st = 'bad'; title = 'Liever rustig aan vandaag';
-    } else if (warn.length) {
+    } else if (warn.length || bad.length) {
       st = 'warn'; title = 'Kan, maar let op';
     } else {
       st = 'good'; title = 'Groen licht voor zwaar';
@@ -2598,8 +2601,10 @@ dialog#settings::backdrop { background: rgba(0, 0, 0, .35); -webkit-backdrop-fil
   $('#info').addEventListener('click', (e) => { if (e.target === $('#info')) $('#info').close(); });
   const cardInfo = (id, name, info) => infoBtn(E('div', 'card-actions', null, $(`#${id} .card-head`)), name, info);
   cardInfo('readyCard', 'het oordeel', () => ({ title: 'Klaar voor zwaar?', shown: [
-    ['Oordeel', 'Rood bij één rood signaal, of als de oranje signalen samen 2 punten halen. Oranje bij minder. Groen als alles groen is.'],
-    ['Balk', 'Een oranje signaal telt van 0 punten (net over de grens met groen) tot 1 punt (tegen rood aan). Hoe meer punten, hoe verder de punt naar links.'],
+    ['Oordeel', 'Rood vanaf 2 punten, oranje bij minder. Groen als alles groen is.'],
+    ['Balk', 'Hoe meer punten, hoe verder de punt naar links.'],
+    ['Punten', 'Oranje telt van 0 (net over de grens met groen) tot het gewicht (tegen rood aan). Rood telt 2 keer het gewicht.'],
+    ['Gewicht', [...READY].filter((x) => x.key !== 'ziek').sort((a, b) => b.w - a.w).map((x) => `${x.name} ${fmt(x.w, 2)}`).join(' · ') + '. Ziek maakt het oordeel altijd rood.'],
     ['Minimaal', '3 signalen met gegevens, waarvan minstens één ochtendmeting van vandaag.'],
     ['Bronnen', 'HRV4Training, Ochtendscore, Dagscore, Werkscore en intervals.icu. Het i-tje bij elk signaal zegt precies welke.']] }));
   cardInfo('findCard', 'de verbanden', () => ({ title: 'Opvallend', shown: [
