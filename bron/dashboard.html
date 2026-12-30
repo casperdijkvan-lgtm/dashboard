@@ -411,6 +411,79 @@ dialog#settings::backdrop { background: rgba(0, 0, 0, .35); -webkit-backdrop-fil
 .src-list li b { font-weight: 600; }
 .src-list li span { display: block; color: var(--ink-2); font-size: 12.5px; }
 
+/* ---------- Invullen: Dagscore en Ochtendscore ---------- */
+/* Een eigen scherm, ook op de Mac: de rest van het dashboard is dan weg (body.filling) */
+body:not(.filling) #invullen, body:not(.filling) #fillSeg { display: none; }
+body.filling .view:not(#invullen), body.filling #welcome, body.filling .filters,
+body.filling .stepper, body.filling .day-panel, body.filling .sync { display: none; }
+body.filling .layout { grid-template-columns: minmax(0, 1fr); }
+.fill { width: 100%; max-width: 34rem; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
+.fill-top { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; }
+.fill-day { min-width: 0; }
+.fill-day p { margin: 0; font-size: 12.5px; font-weight: 600; color: var(--muted); }
+.fill-day h2 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -.02em; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fill input[type="date"], .fill input[type="text"] {
+  font: inherit; font-size: 16px; /* kleiner laat iOS inzoomen */
+  color: var(--ink); background: var(--card); border: 1px solid var(--hair); border-radius: 10px; padding: 5px 9px; min-height: 34px;
+}
+.fill input[type="text"] { width: 100%; }
+.fill input[type="text"]::placeholder { color: var(--muted); }
+.fill input[type="date"]:focus-visible, .fill input[type="text"]:focus-visible, .save-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.questions { display: flex; flex-direction: column; border-top: 1px solid var(--grid); }
+.q { padding: 5px 0 7px; border-bottom: 1px solid var(--grid); display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.q-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; border-bottom: 1px solid var(--grid); }
+.q-pair .q { border-bottom: 0; }
+.q-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.q-head h3 { margin: 0; font-size: 16px; font-weight: 650; letter-spacing: -.01em; line-height: 1.25; }
+.q-range { font-size: 12.5px; color: var(--ink-2); white-space: nowrap; }
+.q-val { font-size: 16px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.q-val.unset { font-size: 12.5px; font-weight: 400; color: var(--ink-2); }
+.choices { position: relative; display: grid; gap: 4px; }
+.choices input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.choices label {
+  display: flex; align-items: center; justify-content: center; height: 36px; border-radius: 9px;
+  background: var(--card); border: 1px solid var(--axis); font-weight: 600; font-variant-numeric: tabular-nums; cursor: pointer;
+  user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; transition: background-color .12s, color .12s;
+}
+.choices label.lit { background: var(--accent-soft); border-color: transparent; }
+.choices input:checked + label { background: var(--accent); color: #fff; border-color: transparent; }
+.choices input:focus-visible + label { outline: 2px solid var(--accent); outline-offset: 2px; }
+.slider {
+  -webkit-appearance: none; appearance: none; width: 100%; height: 34px; margin: 0; background: transparent;
+  touch-action: pan-y; cursor: pointer; --pct: 50%; -webkit-tap-highlight-color: transparent;
+}
+.slider::-webkit-slider-runnable-track { height: 8px; border-radius: 999px; background: linear-gradient(90deg, var(--accent) var(--pct), var(--axis) var(--pct)); }
+.slider::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none; width: 28px; height: 28px; margin-top: -10px; border: 0; border-radius: 50%;
+  background: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, .28), 0 0 0 .5px rgba(0, 0, 0, .1);
+}
+.slider::-moz-range-track { height: 8px; border-radius: 999px; background: var(--axis); }
+.slider::-moz-range-progress { height: 8px; border-radius: 999px; background: var(--accent); }
+.slider::-moz-range-thumb { width: 28px; height: 28px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, .28); }
+.slider[data-set="0"]::-webkit-slider-runnable-track { background: var(--axis); }
+.slider[data-set="0"]::-moz-range-progress { background: transparent; }
+.slider:focus-visible { outline: none; }
+.slider:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px var(--accent); }
+.slider:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 3px var(--accent); }
+.ticks { position: relative; height: 15px; margin-top: -4px; font-size: 11px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.ticks span { position: absolute; top: 0; transform: translateX(-50%); }
+.save-btn {
+  width: 100%; min-height: 48px; border: 0; border-radius: 14px; background: var(--accent); color: #fff;
+  font-size: 17px; font-weight: 650; cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.save-btn[aria-disabled="true"] { background: var(--grid); color: var(--ink-2); cursor: default; }
+.save-btn[aria-busy="true"] { opacity: .8; cursor: progress; }
+.save-btn.ok { background: var(--good); color: var(--card); }
+.save-btn.confirm { background: var(--warn); color: var(--card); }
+.fill-hint { margin: 0; font-size: 13.5px; color: var(--ink-2); }
+.fill-hint.nudge { color: var(--bad); }
+.fill-warn { margin: 0; font-size: 13px; color: var(--ink-2); }
+.fill-warn b { color: var(--warn); }
+.fill-history { margin-top: 16px; }
+.fill-history .table-box { max-height: none; margin-top: 8px; }
+.fill-history td.note { max-width: 10rem; overflow: hidden; text-overflow: ellipsis; text-align: left; }
+.fill-history p { margin: 8px 0 0; font-size: 13.5px; color: var(--ink-2); }
+
 /* ---------- Welkom ---------- */
 .welcome { padding: 28px; display: flex; flex-direction: column; gap: 14px; align-items: flex-start; }
 .welcome h2 { margin: 0; font-size: 26px; font-weight: 750; letter-spacing: -.02em; }
@@ -447,6 +520,8 @@ dialog#settings::backdrop { background: rgba(0, 0, 0, .35); -webkit-backdrop-fil
   #resetZoom { display: none; }
   .layout { padding-top: 14px; padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
   main { gap: 0; }
+  #fillSeg { max-width: 260px; margin: 0 auto; }
+  body.filling .spacer { display: none; }
   .view { display: none; gap: 12px; }
   .view.active { display: flex; }
   .sec-title { font-size: 28px; }
@@ -464,7 +539,7 @@ dialog#settings::backdrop { background: rgba(0, 0, 0, .35); -webkit-backdrop-fil
   .tile-delta .short { display: inline; }
   .sec-head { flex-direction: column; align-items: flex-start; gap: 2px; }
   .tabbar {
-    display: grid; grid-template-columns: repeat(5, 1fr);
+    display: grid; grid-template-columns: repeat(6, minmax(0, 1fr));
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
     background: var(--glass); -webkit-backdrop-filter: saturate(1.8) blur(22px); backdrop-filter: saturate(1.8) blur(22px);
     border-top: 1px solid var(--hair);
@@ -490,6 +565,7 @@ dialog#settings::backdrop { background: rgba(0, 0, 0, .35); -webkit-backdrop-fil
       <h1>Dashboard</h1>
     </div>
     <nav class="desk-nav" aria-label="Onderdelen">
+      <a href="#invullen" data-nav="invullen">Invullen</a>
       <a href="#overzicht" data-nav="overzicht">Overzicht</a>
       <a href="#beleving" data-nav="beleving">Beleving</a>
       <a href="#belasting" data-nav="belasting">Belasting</a>
@@ -497,6 +573,10 @@ dialog#settings::backdrop { background: rgba(0, 0, 0, .35); -webkit-backdrop-fil
       <a href="#inzicht" data-nav="inzicht">Inzicht</a>
     </nav>
     <span class="spacer"></span>
+    <div class="seg" id="fillSeg" role="radiogroup" aria-label="Welke score">
+      <button type="button" role="radio" data-kind="ochtend">Ochtend</button>
+      <button type="button" role="radio" data-kind="dag">Dag</button>
+    </div>
     <div class="stepper">
       <button class="icon-btn" id="prevBtn" type="button" aria-label="Vorige periode"><svg viewBox="0 0 20 20"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       <button class="range-label" id="rangeLabel" type="button" title="Terug naar de laatste dagen">–</button>
@@ -522,12 +602,17 @@ dialog#settings::backdrop { background: rgba(0, 0, 0, .35); -webkit-backdrop-fil
   <main id="main">
     <div class="card welcome" id="welcome" hidden>
       <h2>Welkom bij je dashboard</h2>
-      <p>Log in voor je dagscores, werkscores en ochtendscores, koppel Dropbox voor je HRV4Training-metingen, en intervals.icu voor je trainingsuren en belasting. Je scores staan in je eigen Supabase-database; deze pagina zelf bewaart alleen een kopie in deze browser.</p>
+      <p>Log in om je scores in te vullen en te bekijken, koppel Dropbox voor je HRV4Training-metingen, en intervals.icu voor je trainingsuren en belasting. Je scores staan in je eigen Supabase-database; deze pagina zelf bewaart alleen een kopie in deze browser.</p>
       <div class="row-btns">
         <button class="btn primary" id="welcomeLogin" type="button">Inloggen</button>
         <button class="btn" id="welcomeSettings" type="button">intervals.icu instellen</button>
       </div>
     </div>
+
+    <section class="view" id="invullen" data-view="invullen" aria-label="Scores invullen">
+      <div class="fill" id="fill-ochtend"></div>
+      <div class="fill" id="fill-dag"></div>
+    </section>
 
     <section class="view" id="overzicht" data-view="overzicht">
       <div class="sec-head"><h2 class="sec-title">Overzicht</h2><p class="sec-note" id="overNote"></p></div>
@@ -606,6 +691,7 @@ dialog#settings::backdrop { background: rgba(0, 0, 0, .35); -webkit-backdrop-fil
 </div>
 
 <nav class="tabbar" id="tabbar" role="tablist" aria-label="Onderdelen">
+  <button class="tab" type="button" role="tab" data-tab="invullen"><svg viewBox="0 0 24 24"><path d="M19.5 12.5V18a2.5 2.5 0 0 1-2.5 2.5H6A2.5 2.5 0 0 1 3.5 18V7A2.5 2.5 0 0 1 6 4.5h5.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M9.5 14.5l.6-3L18 3.6a1.7 1.7 0 0 1 2.4 2.4l-7.9 7.9-3 .6Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>Invullen</button>
   <button class="tab" type="button" role="tab" data-tab="overzicht"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="13.5" y="3.5" width="7" height="7" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="3.5" y="13.5" width="7" height="7" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="13.5" y="13.5" width="7" height="7" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>Overzicht</button>
   <button class="tab" type="button" role="tab" data-tab="beleving"><svg viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>Beleving</button>
   <button class="tab" type="button" role="tab" data-tab="belasting"><svg viewBox="0 0 24 24"><path d="M4.5 17a7.5 7.5 0 1 1 15 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M12 17l4-5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><circle cx="12" cy="17" r="1.6" fill="currentColor"/></svg>Belasting</button>
@@ -643,6 +729,12 @@ dialog#settings::backdrop { background: rgba(0, 0, 0, .35); -webkit-backdrop-fil
       <h3>Scores</h3>
       <p id="sbText"></p>
       <div class="row-btns"><button class="btn primary" type="button" id="sbConnect">Inloggen</button><button class="btn danger" type="button" id="sbDisconnect" hidden>Uitloggen</button></div>
+      <div id="importBox" hidden>
+        <p>Oude scores uit een CSV-bestand toevoegen. Dagen die er al staan, blijven zoals ze zijn.</p>
+        <div class="row-btns" style="margin-top:10px"><button class="btn" type="button" data-import="dag">CSV met dagscores</button><button class="btn" type="button" data-import="ochtend">CSV met ochtendscores</button></div>
+        <input type="file" id="importFile" accept=".csv,text/csv,text/plain" hidden>
+        <p id="importState" aria-live="polite"></p>
+      </div>
     </div>
     <div class="set-block">
       <h3>Dropbox</h3>
@@ -678,7 +770,7 @@ dialog#settings::backdrop { background: rgba(0, 0, 0, .35); -webkit-backdrop-fil
     icuDays: 420,
   };
   const K = {
-    sb: 'scores.supabase.v1', // gedeeld met Dagscore en Ochtendscore op dezelfde site
+    sb: 'scores.supabase.v1',
     auth: 'dashboard.dropbox.v1', pkce: 'dashboard.pkce.v1', icu: 'dashboard.icu.v1', cache: 'dashboard.cache.v2',
     range: 'dashboard.range.v1', smooth: 'dashboard.smooth.v1', tab: 'dashboard.tab.v1', hidden: 'dashboard.hidden.v1',
     scatter: 'dashboard.scatter.v1', cal: 'dashboard.cal.v1', autoLogin: 'dashboard.autologin.v1',
@@ -806,7 +898,7 @@ dialog#settings::backdrop { background: rgba(0, 0, 0, .35); -webkit-backdrop-fil
     return -1;
   };
 
-  // ================= Supabase: de scores (alleen lezen) =================
+  // ================= Supabase: de scores =================
   class NeedLogin extends Error {}
   const hasScores = () => !!store.get(K.sb);
   async function sbAuth(grant, params) {
@@ -844,10 +936,13 @@ dialog#settings::backdrop { background: rgba(0, 0, 0, .35); -webkit-backdrop-fil
       throw new Error('Supabase is niet bereikbaar.');
     });
   }
-  async function sbGet(path) {
+  // Lezen, of met body een functie aanroepen
+  async function sbCall(path, body) {
     const send = async (token) => {
       try {
-        return await fetch(CFG.supabaseUrl + '/rest/v1/' + path, { cache: 'no-store', headers: { apikey: CFG.supabaseKey, Authorization: 'Bearer ' + token } });
+        return await fetch(CFG.supabaseUrl + '/rest/v1/' + path, { method: body ? 'POST' : 'GET', cache: 'no-store',
+          headers: { apikey: CFG.supabaseKey, Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+          body: body ? JSON.stringify(body) : undefined });
       } catch (e) { throw new Error('geen verbinding met Supabase.'); }
     };
     let token = await sbToken();
@@ -862,7 +957,7 @@ dialog#settings::backdrop { background: rgba(0, 0, 0, .35); -webkit-backdrop-fil
   async function readScores() {
     const out = { dag: [], ochtend: [], werk: [] }, page = 1000;
     for (let from = 0; ; from += page) {
-      const rows = await sbGet(`scores?select=soort,datum,waarden&order=soort,datum&limit=${page}&offset=${from}`);
+      const rows = await sbCall(`scores?select=soort,datum,waarden&order=soort,datum&limit=${page}&offset=${from}`);
       for (const r of rows) if (out[r.soort]) out[r.soort].push({ datum: r.datum, waarden: r.waarden });
       if (rows.length < page) return out;
     }
@@ -888,7 +983,7 @@ dialog#settings::backdrop { background: rgba(0, 0, 0, .35); -webkit-backdrop-fil
   // Bij openen zonder werkende login: een inlogscherm, eerst voor je scores en daarna voor Dropbox (HRV).
   // Bij Dropbox in een browsertabblad ook meteen door naar Dropbox. In een app op het beginscherm is één tik
   // nodig, want daar kan doorsturen zonder tik stil mislukken. Geen scherm als je zelf uitlogde, "Later" koos
-  // of in Instellingen zit.
+  // of in Instellingen zit, en niet terwijl je iets aan het invullen bent. Invullen heeft Dropbox niet nodig.
   let autoLoginOff = false, gateClosed = false, loginProblem = '', gateFor = 'scores';
   const isInstalled = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
   function openGate(what, text) {
@@ -903,13 +998,13 @@ dialog#settings::backdrop { background: rgba(0, 0, 0, .35); -webkit-backdrop-fil
   }
   const SCORES_TEXT = 'Log in om je scores op te halen.';
   function autoLogin() {
-    if (BUSY || gateClosed || $('#settings').open) return false;
+    if (BUSY || gateClosed || $('#settings').open || fillBusy()) return false;
     const offline = navigator.onLine === false;
     if (!hasScores()) {
       if ($('#loginGate').hidden || gateFor !== 'scores') openGate('scores', offline ? 'Je bent offline. Log in zodra je weer internet hebt.' : SCORES_TEXT);
       return false;
     }
-    if (isLinked()) return false;
+    if (isLinked() || FILLING) return false;
     if (location.hostname !== 'casperdijkvan-lgtm.github.io') return false; // alleen dit adres kent Dropbox
     openGate('dropbox', loginProblem || (offline
       ? 'Het dashboard is niet verbonden met Dropbox en je bent offline. Log in zodra je weer internet hebt.'
@@ -1060,6 +1155,9 @@ dialog#settings::backdrop { background: rgba(0, 0, 0, .35); -webkit-backdrop-fil
   let SELECTED = null;
   let HOVER = null;
   let BUSY = false;
+  let FILLING = false; // het scherm Invullen staat open
+  const SAVED = []; // hier opgeslagen dagen; een ophaalronde die eerder begon kent ze nog niet
+  const fillBusy = () => Object.values(FORMS).some((f) => f.touched || f.saving);
   const CHARTS = [];
   const PRESETS = [['7D', 7], ['30D', 30], ['90D', 90], ['6M', 182], ['1J', 365], ['Alles', null]];
 
@@ -1147,6 +1245,7 @@ dialog#settings::backdrop { background: rgba(0, 0, 0, .35); -webkit-backdrop-fil
     const has = (r) => Object.keys(M).some((k) => r[k] != null && !(M[k].sum && r[k] === 0)) || r.note || r.workNote;
     const days = [...DATA.values()].filter(has).map((r) => r.date).sort();
     BOUNDS = days.length ? { first: days[0], last: days[days.length - 1] < todayISO() ? days[days.length - 1] : todayISO() } : null;
+    syncForms();
   }
 
   const val = (key, d) => { const r = DATA.get(d); return r ? r[key] ?? null : null; };
@@ -2494,11 +2593,15 @@ dialog#settings::backdrop { background: rgba(0, 0, 0, .35); -webkit-backdrop-fil
     const m = Math.round((Date.now() - t) / 60000);
     return m < 1 ? 'Zojuist bijgewerkt' : m < 60 ? `${m} min geleden bijgewerkt` : `Bijgewerkt ${new Date(t).toLocaleString('nl-NL', { weekday: 'short', hour: '2-digit', minute: '2-digit' })}`;
   }
+  const scoreStatus = (days) => (days.length
+    ? { ok: true, text: `${days.length} ${days.length === 1 ? 'dag' : 'dagen'}, laatste ${fmtDate(days[days.length - 1].datum, { day: 'numeric', month: 'long' })}` }
+    : { ok: true, neutral: true, text: 'Nog geen dagen opgeslagen' });
   let AGAIN = false; // ingelogd tijdens het ophalen: daarna nog een keer
   async function refresh() {
     if (BUSY) { AGAIN = true; return; }
     AGAIN = false;
     BUSY = true;
+    const started = Date.now();
     setSync('busy', 'Bijwerken…');
     for (const c of CHARTS) if (c.plot) c.plot.classList.add('stale');
     const status = {};
@@ -2510,12 +2613,13 @@ dialog#settings::backdrop { background: rgba(0, 0, 0, .35); -webkit-backdrop-fil
         try {
           const all = await readScores();
           for (const [name, soort] of parts) {
-            const n = all[soort].length;
-            next[name] = { days: all[soort] };
-            status[name] = n ? { ok: true, text: `${n} ${n === 1 ? 'dag' : 'dagen'}, laatste ${fmtDate(all[soort][n - 1].datum, { day: 'numeric', month: 'long' })}` }
-              : { ok: true, neutral: true, text: 'Nog geen dagen opgeslagen' };
+            let days = all[soort];
+            for (const s of SAVED) if (s.raw === name && s.at >= started) days = upsertDay(days, s.datum, s.waarden);
+            next[name] = { days };
+            status[name] = scoreStatus(days);
           }
         } catch (e) {
+          for (const [name] of parts) if (RAW[name]) next[name] = RAW[name]; // hier intussen opgeslagen dagen niet kwijtraken
           for (const [name] of parts) status[name] = { ok: false, text: e instanceof NeedLogin ? 'Je bent uitgelogd' : e.message };
         }
       })());
@@ -2600,14 +2704,411 @@ dialog#settings::backdrop { background: rgba(0, 0, 0, .35); -webkit-backdrop-fil
     $('#dbxDisconnect').hidden = !isLinked();
     $('#dbxText').textContent = (isLinked() ? 'Gekoppeld. ' : '') + 'Leest het nieuwste bestand uit Apps › HRV4Training.';
     $('#sbConnect').hidden = hasScores();
-    $('#sbDisconnect').hidden = !hasScores();
-    $('#sbText').textContent = (hasScores() ? 'Ingelogd. ' : '') + 'Leest je dagscores, werkscores en ochtendscores uit je eigen Supabase-database.';
+    $('#sbDisconnect').hidden = $('#importBox').hidden = !hasScores();
+    $('#sbText').textContent = (hasScores() ? 'Ingelogd. ' : '') + 'Je dagscores, werkscores en ochtendscores staan in je eigen Supabase-database; alleen jouw account kan erbij.';
     const ic = icuCfg();
     $('#icuClear').hidden = !(ic && ic.key);
     $('#icuAthlete').value = (ic && ic.athlete) || '';
     $('#icuKey').value = '';
     $('#icuKey').placeholder = ic && ic.key ? 'Opgeslagen — vul in om te vervangen' : 'Settings › Developer Settings';
   }
+
+  // ================= Invullen: Dagscore en Ochtendscore =================
+  // De vragen staan in de volgorde van het scherm. De naam in Supabase is col, of anders label zonder "?".
+  // Vraagtypes: scale (knoppen), slider (schuif; time: tijden als 23:30), calc (berekend) en text.
+  const FORM_CFG = {
+    dag: { name: 'Dagscore', raw: 'scores', dayStartsAt: 7, // vóór 7:00 hoort het invullen nog bij gisteren
+      renamed: { Happyness: 'Happiness' }, // oude kolomnaam in een CSV
+      questions: [
+        { id: 'happiness', label: 'Happiness?', short: 'Happy', type: 'scale', min: 1, max: 10, low: 'laag', high: 'hoog' },
+        { id: 'energie', label: 'Energie?', short: 'Energie', type: 'scale', min: 1, max: 10, low: 'laag', high: 'hoog' },
+        { id: 'privestress', label: 'Privestress?', short: 'Stress', type: 'scale', min: 0, max: 5, low: 'geen', high: 'veel' },
+        { id: 'levenscontentheid', label: 'Levenscontentheid?', short: 'Leven', type: 'scale', min: 1, max: 10, low: 'laag', high: 'hoog' },
+        { id: 'vrienden', label: 'Vrienden?', short: 'Vrienden', type: 'scale', min: 0, max: 3, low: 'geen', high: 'samen iets leuks' },
+        { id: 'robin', label: 'Robin?', short: 'Robin', type: 'scale', min: 1, max: 10, low: 'kortaf', high: 'liefdevol' },
+        { id: 'ontspannen', label: 'Ontspannen naar bed?', col: 'Ontspannen', short: 'Ontspannen', type: 'scale', min: 1, max: 10, low: 'gespannen', high: 'ontspannen' },
+        { id: 'alcohol', label: 'Alcohol?', short: 'Alcohol', type: 'scale', min: 0, max: 10, low: 'geen', high: 'veel', default: 0 },
+        { id: 'ziek', label: 'Ziek?', short: 'Ziek', type: 'scale', min: 0, max: 3, low: 'niet', high: 'erg', default: 0, compact: true },
+        { id: 'drugs', label: 'Drugs?', short: 'Drugs', type: 'scale', min: 0, max: 3, low: 'niet', high: 'veel', default: 0, compact: true },
+        { id: 'comment', label: 'Comment', short: 'Comment', type: 'text' },
+      ] },
+    ochtend: { name: 'Ochtendscore', raw: 'morning', dayStartsAt: 0, // 's ochtends invullen hoort bij vandaag
+      questions: [
+        { id: 'bed', label: 'Naar bed?', short: 'Bed', type: 'slider', time: true, min: 21, max: 30, step: 0.5, default: '22:30' },
+        { id: 'op', label: 'Opgestaan?', short: 'Op', type: 'slider', time: true, min: 4, max: 12, step: 0.5, default: '07:30' },
+        { id: 'wakker', label: 'Uren wakker gelegen?', col: 'Wakker', short: 'Wakker', type: 'slider', min: 0, max: 4, step: 0.5, default: 0.5 },
+        { id: 'slaap', label: 'Geslapen', col: 'Slaap', short: 'Slaap', type: 'calc', unit: 'uur', calc: { from: 'bed', to: 'op', minus: 'wakker' } },
+        { id: 'gevoel', label: 'Gevoel?', short: 'Gevoel', type: 'scale', min: 1, max: 10, low: 'slecht', high: 'goed' },
+      ] },
+  };
+  const colName = (q) => q.col || q.label.replace('?', '');
+  const upsertDay = (days, datum, waarden) => [...(days || []).filter((x) => x.datum !== datum), { datum, waarden }].sort((a, b) => a.datum.localeCompare(b.datum));
+  // Eén dag opslaan. De database voegt samen: wat je niet meestuurt blijft staan. Nooit een gewone upsert.
+  async function storeDay(soort, datum, waarden) {
+    const rows = await sbCall('rpc/score_opslaan', { p_soort: soort, p_datum: datum, p_waarden: waarden });
+    if (!rows.length) throw new Error('Supabase bevestigde het opslaan niet.');
+    return rows[0].waarden;
+  }
+
+  const THUMB = 28;
+  // Een tijdschuif telt uren door voorbij middernacht (25 = 01:00)
+  const fmtClock = (h) => { const m = Math.round((((h % 24) + 24) % 24) * 60); return `${pad(Math.floor(m / 60))}:${pad(m % 60)}`; };
+  const parseClock = (q, s) => {
+    const m = String(s ?? '').trim().match(/^(\d{1,2})[:.](\d{2})$/);
+    if (!m) return null;
+    const h = Number(m[1]) + Number(m[2]) / 60;
+    return h < q.min ? h + 24 : h;
+  };
+  const fmtHalf = (v) => String(v).replace('.', ',');
+  const sliderText = (q, v) => (q.time ? fmtClock(v) : fmtHalf(v));
+
+  class ScoreForm {
+    constructor(soort) {
+      Object.assign(this, FORM_CFG[soort], { soort, touched: false, dateTouched: false, saving: false, armed: false, flashing: false });
+      const host = this.host = $('#fill-' + soort);
+      const top = E('header', 'fill-top', null, host);
+      const day = E('div', 'fill-day', null, top);
+      this.dayLabel = E('p', null, '', day);
+      this.dayTitle = E('h2', null, '', day);
+      const dl = E('label', null, null, top);
+      E('span', 'sr-only', 'Andere dag invullen', dl);
+      this.date = E('input', null, null, dl);
+      this.date.type = 'date';
+      this.form = E('form', 'questions', null, host);
+      this.form.autocomplete = 'off';
+      this.inputs = {}; this.outs = {};
+      this.build();
+      this.already = E('p', 'fill-warn', null, host);
+      this.btn = E('button', 'save-btn', 'Opslaan', host);
+      this.btn.type = 'button';
+      this.hint = E('p', 'fill-hint', null, host);
+      this.hint.setAttribute('aria-live', 'polite');
+      const hist = E('section', 'fill-history', null, host);
+      E('h3', 'grp-title', 'Laatste dagen', hist);
+      this.history = E('div', null, null, hist);
+      this.listen();
+      this.date.value = this.defaultDay();
+      this.fill();
+    }
+    defaultDay() { return new Date().getHours() < this.dayStartsAt ? addDays(todayISO(), -1) : todayISO(); }
+    saved(d) { return ((RAW[this.raw] && RAW[this.raw].days) || []).find((x) => x.datum === d) || null; }
+
+    build() {
+      let pair = null; // twee opeenvolgende compacte vragen staan naast elkaar
+      for (const q of this.questions) {
+        const id = `${this.soort}-${q.id}`;
+        if (!q.compact) pair = null;
+        else if (!pair || pair.childElementCount === 2) pair = E('div', 'q-pair', null, this.form);
+        const wrap = E('div', 'q', null, pair || this.form);
+        if (q.type === 'text') {
+          const inp = this.inputs[q.id] = E('input', null, null, wrap);
+          Object.assign(inp, { type: 'text', id, name: id, maxLength: 300, placeholder: q.label + ' (optioneel)', enterKeyHint: 'done' });
+          inp.setAttribute('aria-label', q.label);
+          continue;
+        }
+        const head = E('div', 'q-head', null, wrap);
+        E('h3', null, q.label, head).id = 't-' + id;
+        if (q.type === 'scale') {
+          E('span', 'q-range', `${q.min} ${q.low} · ${q.max} ${q.high}`, head);
+          const group = E('div', 'choices', null, wrap);
+          group.setAttribute('role', 'radiogroup');
+          group.setAttribute('aria-labelledby', 't-' + id);
+          group.style.gridTemplateColumns = `repeat(${q.max - q.min + 1}, minmax(0, 1fr))`;
+          this.inputs[q.id] = [];
+          for (let v = q.min; v <= q.max; v++) {
+            const inp = E('input', null, null, group);
+            Object.assign(inp, { type: 'radio', name: id, id: `${id}-${v}`, value: String(v) });
+            E('label', null, String(v), group).htmlFor = inp.id;
+            this.inputs[q.id].push(inp);
+          }
+          continue;
+        }
+        this.outs[q.id] = E('span', 'q-val unset', '', head);
+        if (q.type === 'calc') { this.outs[q.id].setAttribute('aria-live', 'polite'); continue; }
+        const sl = this.inputs[q.id] = E('input', 'slider', null, wrap);
+        Object.assign(sl, { type: 'range', id, name: id, min: q.min, max: q.max, step: q.step || 1 });
+        sl.dataset.set = '0';
+        sl.setAttribute('aria-labelledby', 't-' + id);
+        const ticks = E('div', 'ticks', null, wrap);
+        ticks.setAttribute('aria-hidden', 'true');
+        for (let i = Math.ceil(q.min); i <= q.max; i++) {
+          const f = (i - q.min) / (q.max - q.min);
+          E('span', null, String(q.time ? i % 24 : i), ticks).style.left = `calc(${(f * 100).toFixed(3)}% + ${((0.5 - f) * THUMB).toFixed(2)}px)`;
+        }
+      }
+    }
+
+    sliderNum(id) { const sl = this.inputs[id]; return sl.dataset.set === '1' ? Number(sl.value) : null; }
+    // Tijd tussen twee schuiven, over middernacht heen; negatief als "to" vóór "from" ligt. Hooguit 15 uur.
+    spanHours(q) {
+      const from = this.sliderNum(q.calc.from), to = this.sliderNum(q.calc.to);
+      if (from == null || to == null) return null;
+      let t = to - from;
+      while (t <= -9) t += 24;
+      while (t > 15) t -= 24;
+      return t;
+    }
+    calcHours(q) { const t = this.spanHours(q); return t == null ? null : t - (this.sliderNum(q.calc.minus) ?? 0); }
+    answer(q) {
+      if (q.type === 'text') return this.inputs[q.id].value.replace(/[\r\n]+/g, ' ').trim();
+      if (q.type === 'slider') { const v = this.sliderNum(q.id); return v == null ? null : sliderText(q, v); }
+      if (q.type === 'calc') { const h = this.calcHours(q); return h == null || h < 0 ? null : fmtHalf(h); }
+      const on = this.inputs[q.id].find((i) => i.checked);
+      return on ? on.value : null;
+    }
+    missing() { return this.questions.filter((q) => q.type !== 'text' && this.answer(q) == null); }
+
+    // Eerdere scores van deze dag invullen; anders leeg, met standaardwaarden
+    fill() {
+      const hit = this.saved(this.date.value);
+      for (const q of this.questions) {
+        let v = hit ? hit.waarden[colName(q)] ?? null : null;
+        const inp = this.inputs[q.id];
+        if (q.type === 'text') { inp.value = v ?? ''; continue; }
+        if (q.type === 'calc') continue; // volgt uit de schuiven
+        if (v == null && q.default != null) v = q.default;
+        const n = q.time ? parseClock(q, v) : num(v);
+        if (q.type === 'slider') {
+          inp.dataset.set = n == null ? '0' : '1';
+          inp.value = String(n == null ? (q.min + q.max) / 2 : Math.min(q.max, Math.max(q.min, n)));
+        } else for (const i of inp) i.checked = n != null && Number(i.value) === Math.floor(n);
+      }
+    }
+
+    // Nieuwe gegevens, een andere login of een andere dag
+    sync() {
+      if (!this.touched && !this.saving) this.fill();
+      this.renderDay(); this.renderHistory(); this.update();
+    }
+    renderDay() {
+      const d = this.date.value, today = todayISO(), hit = this.saved(d);
+      this.date.max = today;
+      this.dayLabel.textContent = `${this.name} · ${d === today ? 'vandaag' : d === addDays(today, -1) ? 'gisteren' : 'andere dag'}`;
+      this.dayTitle.textContent = fmtDate(d, { weekday: 'short', day: 'numeric', month: 'long' });
+      this.already.hidden = !hit;
+      this.already.textContent = '';
+      if (hit) { E('b', null, 'Al opgeslagen', this.already); this.already.append(' · opslaan vervangt die dag'); }
+      this.disarm();
+    }
+    renderHistory() {
+      const days = RAW[this.raw] && RAW[this.raw].days;
+      this.history.textContent = '';
+      if (!days || !days.length) {
+        E('p', null, days ? 'Er zijn nog geen dagen opgeslagen.' : hasScores() ? 'Bezig met ophalen…' : 'Log in om je opgeslagen dagen te zien.', this.history);
+        return;
+      }
+      const table = E('table', null, null, E('div', 'table-box', null, this.history));
+      const hr = E('tr', null, null, E('thead', null, null, table));
+      E('th', null, 'Dag', hr);
+      for (const q of this.questions) E('th', null, q.short, hr);
+      const body = E('tbody', null, null, table);
+      for (const { datum, waarden } of [...days].sort((a, b) => b.datum.localeCompare(a.datum)).slice(0, 7)) {
+        const tr = E('tr', null, null, body);
+        E('td', null, fmtDate(datum, { weekday: 'short', day: 'numeric', month: 'short' }), tr);
+        for (const q of this.questions) {
+          const v = waarden[colName(q)] ?? '';
+          const td = E('td', q.type === 'text' ? 'note' : null, v, tr);
+          if (q.type === 'text') td.title = v;
+        }
+      }
+    }
+    update() {
+      for (const q of this.questions) {
+        const out = this.outs[q.id], inp = this.inputs[q.id];
+        if (q.type === 'slider') {
+          const v = this.sliderNum(q.id);
+          inp.style.setProperty('--pct', (((Number(inp.value) - q.min) / (q.max - q.min)) * 100).toFixed(2) + '%');
+          out.classList.toggle('unset', v == null);
+          out.textContent = v == null ? 'schuif of tik' : sliderText(q, v);
+          inp.setAttribute('aria-valuetext', v == null ? 'nog niet ingevuld' : sliderText(q, v));
+        } else if (q.type === 'calc') {
+          const h = this.calcHours(q);
+          out.classList.toggle('unset', h == null || h < 0);
+          out.textContent = h == null ? 'volgt uit je tijden' : h < 0 ? 'klopt niet' : `${fmtHalf(h)} ${q.unit}`;
+        } else if (q.type === 'scale') {
+          const v = num(this.answer(q));
+          for (const i of inp) i.nextElementSibling.classList.toggle('lit', v != null && Number(i.value) < v);
+        }
+      }
+      if (this.saving || this.flashing || this.armed) return;
+      this.hint.classList.remove('nudge');
+      this.btn.textContent = hasScores() ? 'Opslaan' : 'Inloggen';
+      const missing = this.missing(), ask = missing.filter((q) => q.type !== 'calc');
+      const off = hasScores() && missing.length > 0;
+      this.btn.setAttribute('aria-disabled', String(off));
+      this.hint.textContent = !hasScores() ? 'Log eenmalig in op dit apparaat. Daarna slaat deze knop je scores op.'
+        : ask.length ? 'Nog invullen: ' + ask.map(colName).join(', ') + '.'
+        : missing.length ? (this.spanHours(missing[0]) <= 0 ? 'Opgestaan ligt vóór naar bed. Kijk de tijden na.' : 'Wakker gelegen kan niet langer zijn dan de tijd tussen naar bed en opgestaan.')
+        : '';
+    }
+
+    // Eerste druk bij een dag die al is opgeslagen: vraag om bevestiging
+    arm() {
+      this.armed = true;
+      this.btn.classList.add('confirm');
+      this.btn.textContent = 'Toch opslaan (vervangt die dag)';
+      this.hint.classList.remove('nudge');
+      this.hint.textContent = 'Druk nog een keer om de scores van deze dag te vervangen.';
+      clearTimeout(this.armTimer);
+      this.armTimer = setTimeout(() => { this.disarm(); this.update(); }, 8000);
+    }
+    disarm() {
+      if (!this.armed) return;
+      this.armed = false;
+      clearTimeout(this.armTimer);
+      this.btn.classList.remove('confirm');
+    }
+    flash(text, cls, ms, hint) {
+      clearTimeout(this.flashTimer);
+      this.btn.classList.remove('ok', 'confirm');
+      this.btn.classList.add(cls);
+      this.btn.textContent = text;
+      this.hint.classList.toggle('nudge', cls !== 'ok');
+      this.hint.textContent = hint;
+      this.flashing = true;
+      this.flashTimer = setTimeout(() => this.unflash(), ms);
+    }
+    unflash() {
+      clearTimeout(this.flashTimer);
+      this.flashing = false;
+      this.btn.classList.remove('ok', 'confirm');
+      this.update();
+    }
+    changed() { this.touched = true; this.disarm(); if (this.flashing) this.unflash(); else this.update(); }
+
+    async save() {
+      if (this.saving) return;
+      if (!hasScores()) { openGate('scores', SCORES_TEXT); return; }
+      if (this.missing().length) { this.hint.classList.add('nudge'); return; }
+      if (this.flashing) this.unflash();
+      const confirmed = this.armed, datum = this.date.value;
+      const waarden = Object.fromEntries(this.questions.map((q) => [colName(q), this.answer(q) ?? '']));
+      this.disarm();
+      this.saving = true;
+      this.host.inert = true; // wat je ziet is wat er wordt opgeslagen
+      this.btn.setAttribute('aria-busy', 'true');
+      this.btn.textContent = 'Opslaan…';
+      this.hint.classList.remove('nudge');
+      this.hint.textContent = 'Bezig met opslaan…';
+      let result = null, existing = null, error = null;
+      try {
+        // Eerst in de database kijken, niet alleen in de kopie hier: de dag kan elders al zijn ingevuld
+        if (!confirmed) existing = (await sbCall(`scores?select=datum,waarden&soort=eq.${this.soort}&datum=eq.${datum}`))[0] || null;
+        if (!existing) result = await storeDay(this.soort, datum, waarden);
+      } catch (e) { error = e; }
+      this.saving = false;
+      this.host.inert = false;
+      this.btn.removeAttribute('aria-busy');
+      if (error) {
+        const out = error instanceof NeedLogin;
+        this.flash('Niet opgeslagen', 'confirm', 4000, (out ? 'Je bent uitgelogd. Log opnieuw in' : `Niet opgeslagen: ${error.message || error} Probeer het opnieuw`) + '; je keuzes staan er nog.');
+        return;
+      }
+      if (result) this.touched = false;
+      keepDay(this.raw, datum, result || existing.waarden);
+      if (!result) { this.touched = true; this.arm(); return; }
+      this.flash('Opgeslagen ✓', 'ok', 2500, `Opgeslagen om ${pad(new Date().getHours())}:${pad(new Date().getMinutes())}.`);
+    }
+
+    // Na middernacht (of na 7:00) schuift de datum mee, tenzij je zelf een dag koos of al iets invulde
+    refreshDay() {
+      if (this.touched || this.dateTouched || this.saving || this.date.value === this.defaultDay()) return;
+      this.date.value = this.defaultDay();
+      this.sync();
+    }
+    listen() {
+      const f = this.form;
+      this.btn.addEventListener('click', () => this.save());
+      f.addEventListener('change', () => this.changed());
+      f.addEventListener('input', (e) => {
+        if (e.target.type === 'range') e.target.dataset.set = '1';
+        if (e.target.type === 'range' || e.target.type === 'text') this.changed();
+      });
+      f.addEventListener('submit', (e) => { e.preventDefault(); if (document.activeElement) document.activeElement.blur(); });
+      // Op een touchscreen: tikken of slepen waar dan ook op de balk zet de waarde
+      f.addEventListener('pointerdown', (e) => {
+        const sl = e.target.closest('.slider');
+        if (!sl || e.pointerType === 'mouse') return;
+        const move = (ev) => {
+          const r = sl.getBoundingClientRect(), min = Number(sl.min), max = Number(sl.max), step = Number(sl.step);
+          const t = Math.min(1, Math.max(0, (ev.clientX - r.left - THUMB / 2) / (r.width - THUMB)));
+          const v = String(Math.min(max, Math.max(min, Math.round((min + t * (max - min)) / step) * step)));
+          if (sl.value !== v || sl.dataset.set !== '1') { sl.value = v; sl.dataset.set = '1'; this.changed(); }
+        };
+        const up = () => { sl.removeEventListener('pointermove', move); sl.removeEventListener('pointerup', up); sl.removeEventListener('pointercancel', up); };
+        move(e);
+        sl.addEventListener('pointermove', move);
+        sl.addEventListener('pointerup', up);
+        sl.addEventListener('pointercancel', up);
+      });
+      // De datumkiezer sluit zodra je een dag aanklikt; wie de datum typt houdt het veld open
+      let typedAt = 0;
+      this.date.addEventListener('keydown', () => { typedAt = Date.now(); });
+      this.date.addEventListener('change', () => {
+        if (Date.now() - typedAt > 800) this.date.blur();
+        this.dateTouched = !!this.date.value;
+        if (!this.date.value) this.date.value = this.defaultDay();
+        this.touched = false;
+        if (this.flashing) this.unflash();
+        this.sync();
+      });
+    }
+  }
+  // Een opgeslagen dag meteen in het dashboard verwerken, zonder alles opnieuw op te halen
+  function keepDay(raw, datum, waarden) {
+    SAVED.push({ raw, datum, waarden, at: Date.now() });
+    const known = !!RAW[raw];
+    RAW[raw] = { days: upsertDay(RAW[raw] && RAW[raw].days, datum, waarden) };
+    if (RAW.status) RAW.status[raw] = scoreStatus(RAW[raw].days);
+    store.set(K.cache, RAW);
+    buildModel();
+    if (RANGE.preset !== 'zoom') RANGE.start = null;
+    renderAll();
+    if (!known) refresh();
+  }
+  const FORMS = { ochtend: new ScoreForm('ochtend'), dag: new ScoreForm('dag') };
+  const syncForms = () => { for (const f of Object.values(FORMS)) f.sync(); };
+  // 's Ochtends begint Invullen bij de Ochtendscore, daarna bij de Dagscore
+  const kindForNow = () => { const h = new Date().getHours(); return h >= 4 && h < 12 ? 'ochtend' : 'dag'; };
+  let KIND = kindForNow();
+  function showKind(kind) {
+    KIND = kind;
+    for (const [k, f] of Object.entries(FORMS)) f.host.hidden = k !== kind;
+    for (const b of $('#fillSeg').children) b.setAttribute('aria-checked', String(b.dataset.kind === kind));
+    if (FILLING) history.replaceState(null, '', location.pathname + location.search + '#' + kind);
+  }
+  for (const b of $('#fillSeg').children) b.addEventListener('click', () => { showKind(b.dataset.kind); window.scrollTo({ top: 0 }); });
+  setInterval(() => { for (const f of Object.values(FORMS)) f.refreshDay(); }, 30000);
+
+  // Scores uit een CSV (";") toevoegen. Wat al is opgeslagen wint; alleen ontbrekende antwoorden komen erbij.
+  let importKind = 'dag';
+  document.querySelectorAll('[data-import]').forEach((b) => b.addEventListener('click', () => { importKind = b.dataset.import; $('#importFile').click(); }));
+  $('#importFile').addEventListener('change', async (e) => {
+    const file = e.target.files[0], say = (t) => { $('#importState').textContent = t; }, cfg = FORM_CFG[importKind], soort = importKind;
+    e.target.value = '';
+    if (!file || !hasScores()) return;
+    say(`Bezig met importeren van ${file.name}…`);
+    try {
+      const { header, rows } = parseDelimited(await file.text());
+      const ren = cfg.renamed || {};
+      const cols = header.map((h) => (ren[h] && !header.includes(ren[h]) ? ren[h] : h));
+      const di = cols.indexOf('Datum');
+      if (di < 0) throw new Error('er is geen kolom Datum.');
+      const have = new Map((await readScores())[soort].map((x) => [x.datum, x.waarden]));
+      let n = 0;
+      for (const r of rows) {
+        const datum = (r[di] || '').trim();
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(datum)) continue;
+        const old = have.get(datum) || {};
+        const add = Object.fromEntries(cols.map((c, i) => [c, (r[i] ?? '').trim()]).filter(([c]) => c && c !== 'Datum' && c !== 'Tijd' && !(c in old)));
+        if (Object.keys(add).length) have.set(datum, await storeDay(soort, datum, add));
+        n++;
+      }
+      if (!n) throw new Error('er staan geen dagen in dit bestand.');
+      say(`${n} ${n === 1 ? 'dag' : 'dagen'} uit ${file.name} verwerkt voor ${cfg.name}.`);
+    } catch (err) { say(err instanceof NeedLogin ? 'Je bent uitgelogd. Log opnieuw in en probeer het nog een keer.' : `Importeren lukte niet: ${err.message || err}`); }
+    refresh();
+  });
 
   // ================= Bediening =================
   const seg = $('#rangeSeg');
@@ -2653,6 +3154,7 @@ dialog#settings::backdrop { background: rgba(0, 0, 0, .35); -webkit-backdrop-fil
       await sbLogin($('#loginEmail').value.trim(), $('#loginPassword').value);
       $('#loginPassword').value = '';
       $('#loginGate').hidden = true;
+      syncForms();
       if (!autoLogin()) refresh();
     } catch (err) { $('#loginGateText').textContent = 'Inloggen lukte niet: ' + (err.message || err); }
     btn.disabled = false;
@@ -2714,17 +3216,36 @@ dialog#settings::backdrop { background: rgba(0, 0, 0, .35); -webkit-backdrop-fil
   })();
 
   // Tabs (iPhone) en navigatie (Mac)
+  const navLinks = [...document.querySelectorAll('.desk-nav a')];
   function showTab(name) {
+    const wasFilling = FILLING;
+    FILLING = name === 'invullen';
+    document.body.classList.toggle('filling', FILLING);
+    navLinks.forEach((a) => a.classList.toggle('on', a.dataset.nav === name));
+    if (FILLING) showKind(KIND);
+    else if (wasFilling) history.replaceState(null, '', location.pathname + location.search);
     document.querySelectorAll('.view').forEach((v) => v.classList.toggle('active', v.dataset.view === name));
     document.querySelectorAll('.tab').forEach((t) => t.setAttribute('aria-selected', String(t.dataset.tab === name)));
     store.set(K.tab, name);
     window.scrollTo({ top: 0 });
+    if (wasFilling && !FILLING) { renderAll(); autoLogin(); return; } // grafieken hadden geen breedte
     for (const c of CHARTS) if (c.host.closest('.view') && c.host.closest('.view').dataset.view === name) c.render();
   }
   document.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', () => showTab(t.dataset.tab)));
   const OLD_TABS = { welzijn: 'beleving', lichaam: 'gevolgen', training: 'belasting' };
-  { const t = store.get(K.tab, 'overzicht'); showTab(OLD_TABS[t] || (document.getElementById(t) ? t : 'overzicht')); }
-  const navLinks = [...document.querySelectorAll('.desk-nav a')];
+  // #dag en #ochtend openen meteen dat formulier; de oude adressen van de score-apps sturen daarheen
+  const hashKind = () => { const h = location.hash.slice(1); return FORMS[h] ? h : null; };
+  {
+    const t = store.get(K.tab, 'overzicht');
+    if (hashKind()) { KIND = hashKind(); showTab('invullen'); }
+    else showTab(OLD_TABS[t] || (document.getElementById(t) ? t : 'overzicht'));
+  }
+  window.addEventListener('hashchange', () => { if (hashKind()) { KIND = hashKind(); showTab('invullen'); } });
+  // Mac: Invullen is een eigen scherm, de rest staat onder elkaar op één pagina
+  navLinks.forEach((a) => a.addEventListener('click', (e) => {
+    if (a.dataset.nav === 'invullen') { e.preventDefault(); showTab('invullen'); }
+    else if (FILLING) showTab(a.dataset.nav);
+  }));
   const io = new IntersectionObserver((entries) => {
     for (const en of entries) if (en.isIntersecting) navLinks.forEach((a) => a.classList.toggle('on', a.dataset.nav === en.target.id));
   }, { rootMargin: '-40% 0px -55% 0px' });
@@ -2735,18 +3256,25 @@ dialog#settings::backdrop { background: rgba(0, 0, 0, .35); -webkit-backdrop-fil
   // Nieuwe versie op de site? Dan opnieuw laden.
   async function checkVersion() {
     const meta = document.querySelector('meta[name="dashboard-versie"]');
-    if (!meta || BUSY) return;
+    if (!meta || BUSY || fillBusy()) return;
     try {
       const res = await fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' });
       const m = (await res.text()).match(/name="dashboard-versie" content="([^"]+)"/);
-      if (m && m[1] !== meta.content && new URLSearchParams(location.search).get('v') !== m[1]) location.replace(location.pathname + '?v=' + m[1]);
+      if (m && m[1] !== meta.content && new URLSearchParams(location.search).get('v') !== m[1] && !fillBusy()) location.replace(location.pathname + '?v=' + m[1] + location.hash);
     } catch (e) { /* offline */ }
   }
+  let hiddenAt = 0;
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) return;
+    if (document.hidden) { hiddenAt = Date.now(); return; }
+    // Na een paar uur weg begin je opnieuw: de dag van vandaag en het formulier dat bij het moment past
+    if (hiddenAt && Date.now() - hiddenAt > 3 * 3600000 && !fillBusy()) {
+      for (const f of Object.values(FORMS)) f.dateTouched = false;
+      showKind(kindForNow());
+    }
+    for (const f of Object.values(FORMS)) f.refreshDay();
     if (autoLogin()) return;
     checkVersion();
-    if (!RAW.at || Date.now() - RAW.at > 10 * 60000) refresh();
+    if (FILLING || !RAW.at || Date.now() - RAW.at > 10 * 60000) refresh();
   });
 
   // ================= Start =================

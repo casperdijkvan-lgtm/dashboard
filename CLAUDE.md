@@ -2,9 +2,13 @@
 
 Persoonlijk dashboard voor iPhone én Mac: https://casperdijkvan-lgtm.github.io/dashboard/
 
-Het leest (alleen lezen, nooit schrijven):
-- Supabase, tabel `scores` (soort `dag`, `werk`, `ochtend`): geschreven door de score-apps in de **andere repository**
-  `casperdijkvan-lgtm/dagscore` en door de Mac-app DevBoard.
+Eén app: scores invullen (Dagscore en Ochtendscore, tabblad **Invullen**) en bekijken. Tot december 2026 waren
+Dagscore en Ochtendscore losse apps in `casperdijkvan-lgtm/dagscore`; die repository stuurt nu alleen nog door naar
+`/dashboard/#dag` en `/dashboard/#ochtend`.
+
+Bronnen:
+- Supabase, tabel `scores`: soort `dag` en `ochtend` leest en schrijft deze app; `werk` komt van de Mac-app DevBoard
+  en leest hij alleen.
 - Dropbox `/Apps/HRV4Training`: het nieuwste exportbestand (rMSSD, rusthartslag). `dateParser()` kiest
   zelf de volgorde (ook jaar-dag-maand zoals `2026_26_11`); Instellingen › Bronnen toont de laatste
   herkende meting en hoe die datum in het bestand staat.
@@ -26,6 +30,32 @@ Het leest (alleen lezen, nooit schrijven):
 4. Controleer na een minuut dat de live pagina dezelfde `<meta name="dashboard-versie">` heeft als de
    gebouwde `index.html`. Het dashboard ververst zichzelf bij een nieuwe versie.
 
+## Invullen
+
+- `FORM_CFG` heeft per soort de vragen, **in de volgorde van het scherm**. `ScoreForm` bouwt het formulier; er is er één
+  per soort. De naam in Supabase is `col`, of anders `label` zonder `?`.
+- Types: `scale` (`min`…`max`, `low`/`high`, `default`, `compact: true` zet twee vragen naast elkaar), `slider`
+  (`step`; met `time: true` uren van de dag, voorbij middernacht doorgeteld: `min: 21, max: 30` is 21:00–06:00,
+  opgeslagen als `23:30`), `calc` (Slaap = opgestaan − naar bed − wakker gelegen; negatief kan niet worden opgeslagen)
+  en `text`.
+- Dagscore: Happiness, Energie, Privestress, Levenscontentheid, Vrienden, Robin, Ontspannen naar bed, Alcohol, Ziek,
+  Drugs, Comment. Vrienden (0 geen contact, 1 berichtje, 2 gebeld of kort gezien, 3 samen iets leuks), Robin en
+  Ontspannen hebben bewust geen standaardwaarde. Ochtendscore: Naar bed, Opgestaan, Wakker, Slaap, Gevoel.
+- **Een vraag toevoegen, hernoemen of een schaal wijzigen:** pas `FORM_CFG` én `M`, `GROUPS` en de grafieken aan.
+- Dagscore vóór 07:00 hoort nog bij gisteren (`dayStartsAt`); Ochtendscore is altijd vandaag. Invullen opent tussen 04:00
+  en 12:00 op Ochtend, anders op Dag.
+- Eén rij per datum. Bij opslaan kijkt de app eerst in de database of de dag al bestaat en vraagt dan om bevestiging.
+- **Opslaan gaat altijd via `rpc/score_opslaan`**, nooit met een gewone upsert: de functie voegt samen, zodat antwoorden
+  die niet meer gevraagd worden blijven staan. De vorige versie van een dag komt in `scores_versies`.
+- Waarden zijn letterlijke teksten: `7,5`, `23:30`, `""` is niet ingevuld en iets anders dan `"0"`.
+- `keepDay()` verwerkt een opgeslagen dag meteen in het dashboard. `SAVED` voorkomt dat een ophaalronde die eerder begon
+  hem weer overschrijft.
+- `fillBusy()`: is er iets ingevuld maar nog niet opgeslagen, dan geen inlogscherm, geen doorsturen naar Dropbox en niet
+  opnieuw laden voor een nieuwe versie. Op Invullen wordt nooit om Dropbox gevraagd.
+- Houd het compact: Ochtendscore past tot en met de opslaan-knop op één iPhone 14-scherm (ca. 390×664).
+- Op de Mac is Invullen een eigen scherm (`body.filling`); de rest staat onder elkaar op één pagina.
+- Een oude CSV (`;`) importeren kan bij Instellingen › Scores. Wat al is opgeslagen wint.
+
 ## Opbouw van de code
 
 - `CFG`: Supabase-project, map in Dropbox, Dropbox app key, aantal dagen intervals.icu.
@@ -37,7 +67,7 @@ Het leest (alleen lezen, nooit schrijven):
   Levenscontentheid, Happiness werk, Robin, Vrienden), **Belasting** (privé- en werkstress,
   alcohol, drugs, slaap, wakker, trainingsbelasting/-uren, vermoeidheid, fitness) en **Gevolgen**
   (energie, ochtendgevoel, ontspannen naar bed, HRV, rusthartslag, unclench momenten, wandelingen, unclenched (oud), ziek, vorm). De tabbladen/secties heten
-  Overzicht, Beleving, Belasting, Gevolgen, Inzicht; `TILE_GROUPS` geeft de tegels per doel, het
+  Invullen, Overzicht, Beleving, Belasting, Gevolgen, Inzicht; `TILE_GROUPS` geeft de tegels per doel, het
   dagdetail en de Verkenner (optgroups) volgen `GROUPS`. Nieuwe metriek? Zet hem in `M`, in `GROUPS`
   en in een grafiek op het juiste tabblad.
 - `READY` / `renderReady()`: kaart **Klaar voor zwaar?** bovenaan het Overzicht. Altijd voor vandaag
@@ -88,10 +118,9 @@ Het leest (alleen lezen, nooit schrijven):
 **Het dashboard rekent waarden niet om**: het toont precies wat er is opgeslagen. Klopt een schaal
 niet, pas dan de opgeslagen waarden aan, niet de weergave.
 
-## Samenhang met de score-apps
+## Namen en schalen
 
-Namen en schalen moeten overeenkomen met de vragen in `casperdijkvan-lgtm/dagscore`
-(`bron/dagscore.html` en `bron/build_site.py`). Huidige schalen: Happiness/Energie/Levenscontentheid/
+Namen en schalen in `M` moeten overeenkomen met `FORM_CFG` en, voor werk, met DevBoard. Huidige schalen: Happiness/Energie/Levenscontentheid/
 Unclenched/Slaap/Gevoel/Robin/Ontspannen 1–10, Privestress en werk-Stress 0–5, Ziek, Drugs en Vrienden 0–3, Alcohol 0–10,
 Wakker 0–4 (halve punten). In de werkscores (sinds december 2026 geschreven door de Mac-app DevBoard,
 `casperdijkvan-lgtm/DevBoard`, `Sources/DevBoard/Werkscore.swift`) zijn `Unclench momenten` (aantal 0–10)
@@ -111,9 +140,9 @@ het dashboard (nog) niet. Verandert daar iets, pas dan `M` en de grafieken hier 
 ## Supabase
 
 Project **personal-apps**; URL en publishable key in `CFG` (mogen openbaar zijn, **nooit een secret- of
-service_role-key**). Alleen lezen (`readScores()`, per 1000 rijen). Je ziet alleen je eigen rijen. Het schema staat in de
+service_role-key**). Lezen met `readScores()` (per 1000 rijen), schrijven met `storeDay()`. Je ziet alleen je eigen rijen. Het schema staat in de
 repository DevBoard: `supabase/scores.sql`. Inloggen met e-mailadres en wachtwoord; de login staat in
-`scores.supabase.v1` en wordt gedeeld met Dagscore en Ochtendscore op hetzelfde adres. Waarden zijn letterlijke
+`scores.supabase.v1`. Waarden zijn letterlijke
 teksten (`7,5`, `23:30`, `""` is niet ingevuld).
 
 ## Dropbox
@@ -133,7 +162,8 @@ je zelf ontkoppelde, "Later" koos of in Instellingen zit.
 ## Testen
 
 Geen testsuite. `window.__dash` biedt testhaakjes (`setRaw`, `data()`, `M`, `parseDelimited`). Test met
-een nagebootste server of `window.fetch` en nep-inlog in `scores.supabase.v1` en `dashboard.dropbox.v1`. Zet
+een nagebootste server (`/auth/v1/token`, `/rest/v1/scores`, `/rest/v1/rpc/score_opslaan`) of `window.fetch`, nooit
+met het echte account, en nep-inlog in `scores.supabase.v1` en `dashboard.dropbox.v1`. Zet
 testbestanden nooit in de repository.
 
 ## Veiligheid
