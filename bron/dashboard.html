@@ -188,6 +188,9 @@ main { min-width: 0; display: flex; flex-direction: column; gap: 36px; }
 .login-card h2 { margin: 0; font-size: 21px; }
 .login-card p { margin: 0 0 6px; color: var(--ink-2); font-size: 15px; line-height: 1.4; }
 .login-card .btn { justify-content: center; width: 100%; }
+.login-card .field { gap: 10px; }
+.login-card .field input { font-size: 16px; } /* kleiner laat iOS inzoomen */
+.login-card .field[hidden] { display: none; }
 .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
 .span-2 { grid-column: span 2; }
@@ -519,9 +522,9 @@ dialog#settings::backdrop { background: rgba(0, 0, 0, .35); -webkit-backdrop-fil
   <main id="main">
     <div class="card welcome" id="welcome" hidden>
       <h2>Welkom bij je dashboard</h2>
-      <p>Koppel Dropbox voor je dagscores, werkscores en HRV4Training-metingen, en intervals.icu voor je trainingsuren en belasting. Je gegevens blijven tussen je browser en die diensten; deze pagina bewaart niets op een server.</p>
+      <p>Log in voor je dagscores, werkscores en ochtendscores, koppel Dropbox voor je HRV4Training-metingen, en intervals.icu voor je trainingsuren en belasting. Je scores staan in je eigen Supabase-database; deze pagina zelf bewaart alleen een kopie in deze browser.</p>
       <div class="row-btns">
-        <button class="btn primary" id="welcomeDbx" type="button">Koppel Dropbox</button>
+        <button class="btn primary" id="welcomeLogin" type="button">Inloggen</button>
         <button class="btn" id="welcomeSettings" type="button">intervals.icu instellen</button>
       </div>
     </div>
@@ -617,12 +620,13 @@ dialog#settings::backdrop { background: rgba(0, 0, 0, .35); -webkit-backdrop-fil
 </section>
 
 <div class="login-gate" id="loginGate" role="dialog" aria-modal="true" aria-labelledby="loginGateTitle" hidden>
-  <div class="login-card">
-    <h2 id="loginGateTitle">Log in bij Dropbox</h2>
-    <p id="loginGateText"></p>
-    <button class="btn primary" id="loginGateBtn" type="button">Inloggen bij Dropbox</button>
+  <form class="login-card" id="loginForm">
+    <h2 id="loginGateTitle">Inloggen</h2>
+    <p id="loginGateText" aria-live="polite"></p>
+    <div class="field" id="loginFields"><input type="email" id="loginEmail" name="email" autocomplete="username" inputmode="email" autocapitalize="off" placeholder="E-mailadres" aria-label="E-mailadres"><input type="password" id="loginPassword" name="password" autocomplete="current-password" placeholder="Wachtwoord" aria-label="Wachtwoord"></div>
+    <button class="btn primary" id="loginGateBtn" type="submit">Inloggen</button>
     <button class="btn" id="loginGateLater" type="button">Later</button>
-  </div>
+  </form>
 </div>
 
 <dialog id="info" aria-labelledby="infoTitle">
@@ -636,8 +640,13 @@ dialog#settings::backdrop { background: rgba(0, 0, 0, .35); -webkit-backdrop-fil
   <div class="set-inner">
     <div class="set-head"><h2>Instellingen</h2><button class="icon-btn" type="button" id="closeSettings" aria-label="Sluiten"><svg viewBox="0 0 20 20"><path d="M5 5l10 10M15 5 5 15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div>
     <div class="set-block">
+      <h3>Scores</h3>
+      <p id="sbText"></p>
+      <div class="row-btns"><button class="btn primary" type="button" id="sbConnect">Inloggen</button><button class="btn danger" type="button" id="sbDisconnect" hidden>Uitloggen</button></div>
+    </div>
+    <div class="set-block">
       <h3>Dropbox</h3>
-      <p id="dbxText">Leest Scores.csv, WorkScores.csv en MorningScores.csv uit Apps › Scores en het nieuwste bestand uit Apps › HRV4Training.</p>
+      <p id="dbxText"></p>
       <div class="row-btns"><button class="btn primary" type="button" id="dbxConnect">Koppel Dropbox</button><button class="btn danger" type="button" id="dbxDisconnect" hidden>Ontkoppelen</button></div>
     </div>
     <div class="set-block">
@@ -662,16 +671,14 @@ dialog#settings::backdrop { background: rgba(0, 0, 0, .35); -webkit-backdrop-fil
   // ================= Instellingen =================
   const CFG = {
     dropboxKey: 'jvqh2qs61dyyqnp',
-    scoresName: 'Scores.csv',
-    workName: 'WorkScores.csv',
-    scoresPath: '/Apps/Scores/Scores.csv',
-    workPath: '/Apps/Scores/WorkScores.csv',
-    morningName: 'MorningScores.csv',
-    morningPath: '/Apps/Scores/MorningScores.csv',
+    supabaseUrl: 'https://xbnjqbavbibxccfrywhi.supabase.co',
+    // Openbare sleutel (publishable); Row Level Security beschermt de gegevens. Nooit een secret- of service_role-key.
+    supabaseKey: 'sb_publishable_VZ_VVHKhzjrsCg7_nxXjYA_tdqYki-S',
     hrvFolder: '/Apps/HRV4Training',
     icuDays: 420,
   };
   const K = {
+    sb: 'scores.supabase.v1', // gedeeld met Dagscore en Ochtendscore op dezelfde site
     auth: 'dashboard.dropbox.v1', pkce: 'dashboard.pkce.v1', icu: 'dashboard.icu.v1', cache: 'dashboard.cache.v2',
     range: 'dashboard.range.v1', smooth: 'dashboard.smooth.v1', tab: 'dashboard.tab.v1', hidden: 'dashboard.hidden.v1',
     scatter: 'dashboard.scatter.v1', cal: 'dashboard.cal.v1', autoLogin: 'dashboard.autologin.v1',
@@ -799,8 +806,69 @@ dialog#settings::backdrop { background: rgba(0, 0, 0, .35); -webkit-backdrop-fil
     return -1;
   };
 
-  // ================= Dropbox (PKCE, alleen lezen) =================
+  // ================= Supabase: de scores (alleen lezen) =================
   class NeedLogin extends Error {}
+  const hasScores = () => !!store.get(K.sb);
+  async function sbAuth(grant, params) {
+    let res;
+    try {
+      res = await fetch(`${CFG.supabaseUrl}/auth/v1/token?grant_type=${grant}`, { method: 'POST',
+        headers: { apikey: CFG.supabaseKey, 'Content-Type': 'application/json' }, body: JSON.stringify(params) });
+    } catch (e) { throw new Error('geen verbinding met Supabase.'); }
+    const body = await res.json().catch(() => ({}));
+    const ok = res.ok && !!body.access_token;
+    if (ok) store.set(K.sb, { access: body.access_token, refresh: body.refresh_token, exp: Date.now() + ((body.expires_in || 3600) - 60) * 1000 });
+    return { ok, status: res.status, code: body.error_code || body.error || '', message: body.msg || body.error_description || '' };
+  }
+  async function sbLogin(email, password) {
+    const r = await sbAuth('password', { email, password });
+    if (r.ok) return;
+    if (r.code === 'invalid_credentials' || r.code === 'invalid_grant') throw new Error('e-mailadres of wachtwoord klopt niet.');
+    if (r.status === 429) throw new Error('te veel pogingen. Wacht even en probeer het opnieuw.');
+    throw new Error(r.message || 'Supabase gaf fout ' + r.status + '.');
+  }
+  // Een vernieuwsleutel werkt maar één keer. Daarom vernieuwt er één tabblad tegelijk en gebruiken de andere het resultaat.
+  const oneAtATime = (fn) => (navigator.locks ? navigator.locks.request(K.sb, fn) : fn());
+  async function sbToken(rejected) {
+    const usable = (a) => a && a.access && a.access !== rejected && a.exp > Date.now();
+    const a = store.get(K.sb);
+    if (!a) throw new NeedLogin();
+    if (usable(a)) return a.access;
+    return oneAtATime(async () => {
+      const b = store.get(K.sb);
+      if (!b) throw new NeedLogin();
+      if (usable(b)) return b.access;
+      const r = await sbAuth('refresh_token', { refresh_token: b.refresh });
+      if (r.ok) return store.get(K.sb).access;
+      if (r.status === 400 || r.status === 401 || r.status === 403) { store.del(K.sb); throw new NeedLogin(); }
+      throw new Error('Supabase is niet bereikbaar.');
+    });
+  }
+  async function sbGet(path) {
+    const send = async (token) => {
+      try {
+        return await fetch(CFG.supabaseUrl + '/rest/v1/' + path, { cache: 'no-store', headers: { apikey: CFG.supabaseKey, Authorization: 'Bearer ' + token } });
+      } catch (e) { throw new Error('geen verbinding met Supabase.'); }
+    };
+    let token = await sbToken();
+    let res = await send(token);
+    if (res.status === 401) { token = await sbToken(token); res = await send(token); }
+    if (res.status === 401) { store.del(K.sb); throw new NeedLogin(); }
+    const data = await res.json().catch(() => null);
+    if (!res.ok || !Array.isArray(data)) throw new Error((data && data.message) || 'Supabase gaf fout ' + res.status + '.');
+    return data;
+  }
+  // Alle opgeslagen dagen per soort: { dag: [{ datum, waarden }], ochtend: […], werk: […] }
+  async function readScores() {
+    const out = { dag: [], ochtend: [], werk: [] }, page = 1000;
+    for (let from = 0; ; from += page) {
+      const rows = await sbGet(`scores?select=soort,datum,waarden&order=soort,datum&limit=${page}&offset=${from}`);
+      for (const r of rows) if (out[r.soort]) out[r.soort].push({ datum: r.datum, waarden: r.waarden });
+      if (rows.length < page) return out;
+    }
+  }
+
+  // ================= Dropbox: HRV4Training (PKCE, alleen lezen) =================
   const REDIRECT = location.origin + location.pathname;
   const loadAuth = () => store.get(K.auth);
   const saveAuth = (a) => (a ? store.set(K.auth, a) : store.del(K.auth));
@@ -817,19 +885,35 @@ dialog#settings::backdrop { background: rgba(0, 0, 0, .35); -webkit-backdrop-fil
       code_challenge_method: 'S256', redirect_uri: REDIRECT, token_access_type: 'offline', state });
     location.href = 'https://www.dropbox.com/oauth2/authorize?' + p;
   }
-  // Bij openen zonder werkende koppeling: altijd een inlogscherm. In een browsertabblad ook meteen door
-  // naar Dropbox. In een app op het beginscherm is één tik nodig, want daar kan doorsturen zonder tik
-  // stil mislukken. Geen scherm als je zelf ontkoppelde, "Later" koos of in Instellingen zit.
-  let autoLoginOff = false, gateClosed = false, loginProblem = '';
+  // Bij openen zonder werkende login: een inlogscherm, eerst voor je scores en daarna voor Dropbox (HRV).
+  // Bij Dropbox in een browsertabblad ook meteen door naar Dropbox. In een app op het beginscherm is één tik
+  // nodig, want daar kan doorsturen zonder tik stil mislukken. Geen scherm als je zelf uitlogde, "Later" koos
+  // of in Instellingen zit.
+  let autoLoginOff = false, gateClosed = false, loginProblem = '', gateFor = 'scores';
   const isInstalled = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
-  function autoLogin() {
-    if (isLinked() || BUSY || gateClosed || $('#settings').open) return false;
-    if (location.hostname !== 'casperdijkvan-lgtm.github.io') return false; // alleen dit adres kent Dropbox
-    const offline = navigator.onLine === false;
-    $('#loginGateText').textContent = loginProblem || (offline
-      ? 'Het dashboard is niet verbonden met Dropbox en je bent offline. Log in zodra je weer internet hebt.'
-      : 'Het dashboard is niet verbonden met Dropbox. Log in om je scores en metingen op te halen.');
+  function openGate(what, text) {
+    gateFor = what;
+    const scores = what === 'scores';
+    $('#loginGateTitle').textContent = scores ? 'Inloggen' : 'Log in bij Dropbox';
+    $('#loginFields').hidden = !scores;
+    $('#loginEmail').required = $('#loginPassword').required = scores;
+    $('#loginGateBtn').textContent = scores ? 'Inloggen' : 'Inloggen bij Dropbox';
+    $('#loginGateText').textContent = text;
     $('#loginGate').hidden = false;
+  }
+  const SCORES_TEXT = 'Log in om je scores op te halen.';
+  function autoLogin() {
+    if (BUSY || gateClosed || $('#settings').open) return false;
+    const offline = navigator.onLine === false;
+    if (!hasScores()) {
+      if ($('#loginGate').hidden || gateFor !== 'scores') openGate('scores', offline ? 'Je bent offline. Log in zodra je weer internet hebt.' : SCORES_TEXT);
+      return false;
+    }
+    if (isLinked()) return false;
+    if (location.hostname !== 'casperdijkvan-lgtm.github.io') return false; // alleen dit adres kent Dropbox
+    openGate('dropbox', loginProblem || (offline
+      ? 'Het dashboard is niet verbonden met Dropbox en je bent offline. Log in zodra je weer internet hebt.'
+      : 'Het dashboard is niet verbonden met Dropbox. Log in om je HRV-metingen op te halen.'));
     if (autoLoginOff || offline || isInstalled()) return false;
     if (Date.now() - (store.get(K.autoLogin) || 0) < 60000) return false;
     store.set(K.autoLogin, Date.now());
@@ -906,23 +990,6 @@ dialog#settings::backdrop { background: rgba(0, 0, 0, .35); -webkit-backdrop-fil
     while (r.has_more) { r = await dbxRpc('files/list_folder/continue', { cursor: r.cursor }); out.push(...r.entries); }
     return out;
   }
-  async function dbxFind(name) {
-    const r = await dbxRpc('files/search_v2', { query: name, options: { filename_only: true, max_results: 25 } });
-    const files = (r.matches || []).map((m) => m.metadata && m.metadata.metadata)
-      .filter((m) => m && m['.tag'] === 'file' && m.name.toLowerCase() === name.toLowerCase());
-    files.sort((a, b) => (b.server_modified || '').localeCompare(a.server_modified || ''));
-    return files[0] ? files[0].path_lower : null;
-  }
-  async function readScoreFile(path, name) {
-    let text = await dbxDownload(path);
-    let used = path;
-    if (text == null) {
-      const found = await dbxFind(name).catch(() => null);
-      if (found) { text = await dbxDownload(found); used = found; }
-    }
-    if (text == null) throw new Error(`${name} niet gevonden. Heeft de Dropbox-app toegang tot je hele Dropbox?`);
-    return { text, path: used };
-  }
 
   // ================= intervals.icu =================
   const icuCfg = () => store.get(K.icu);
@@ -985,7 +1052,7 @@ dialog#settings::backdrop { background: rgba(0, 0, 0, .35); -webkit-backdrop-fil
   // ================= Toestand =================
   let RAW = store.get(K.cache) || {};
   let DATA = new Map();
-  let COLS = {}; // per meetwaarde de kolomnaam die echt in het bestand gevonden is
+  let COLS = {}; // per meetwaarde de naam waaronder hij echt gevonden is
   let BOUNDS = null;
   let ROLL = new Map();
   let RANGE = { preset: store.get(K.range, '30D'), start: null, end: null, zoomFrom: null };
@@ -1003,34 +1070,25 @@ dialog#settings::backdrop { background: rgba(0, 0, 0, .35); -webkit-backdrop-fil
     const validDate = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s);
     const NOTE_KEY = { scores: 'note', work: 'workNote', morning: 'morningNote' };
     for (const src of ['scores', 'work', 'morning']) {
-      const raw = RAW[src];
-      if (!raw || !raw.text) continue;
-      const t = parseDelimited(raw.text);
-      const di = t.header.indexOf('Datum');
-      const ci = t.header.indexOf('Comment');
+      const days = RAW[src] && RAW[src].days;
+      if (!days) continue;
       const seen = new Set();
       for (const [key, m] of Object.entries(M)) {
-        if (m.src === src) COLS[key] = [m.col, m.oldCol].find((c) => c && t.header.includes(c)) || null;
+        if (m.src === src) COLS[key] = [m.col, m.oldCol].find((c) => c && days.some((x) => c in x.waarden)) || null;
       }
-      t.rows.sort((a, b) => String(a[di] || '').localeCompare(String(b[di] || '')));
-      for (const row of t.rows) {
-        const d = (row[di] || '').trim();
+      for (const { datum: d, waarden: w } of [...days].sort((a, b) => a.datum.localeCompare(b.datum))) {
         if (!validDate(d)) continue;
         const r = rec(d);
         for (const [key, m] of Object.entries(M)) {
           if (m.src !== src) continue;
-          // oldCol: oude kolomnaam, voor bestanden die de score-app nog niet heeft omgezet
-          let i = t.header.indexOf(m.col);
-          if (i < 0 && m.oldCol) i = t.header.indexOf(m.oldCol);
-          if (i < 0) continue;
-          const v = num(row[i]);
+          const v = num(w[m.col] ?? w[m.oldCol]);
           // Nullen vóór de eerste ingevulde dag betekenen "vraag bestond nog niet"
           const zeroOk = m.zero === 'after-first' ? seen.has(key) : !!m.zero;
           if (v == null || (v === 0 && !zeroOk) || v < m.min || v > m.max) continue;
           if (v !== 0 || m.zero !== 'after-first') seen.add(key);
           r[key] = v;
         }
-        const c = ci >= 0 ? (row[ci] || '').trim() : '';
+        const c = (w.Comment || '').trim();
         if (c) r[NOTE_KEY[src]] = c;
       }
     }
@@ -1161,12 +1219,12 @@ dialog#settings::backdrop { background: rgba(0, 0, 0, .35); -webkit-backdrop-fil
   }
 
   // ================= Herkomst: het i-tje bij elk veld =================
-  // Eén plek die per meetwaarde vertelt uit welk bestand en welke kolom hij komt en wat ermee gebeurt.
-  // Nieuwe metriek in M? Uit een CSV gaat vanzelf goed; een andere bron of een berekening hoort hier.
+  // Eén plek die per meetwaarde vertelt waar hij vandaan komt en wat ermee gebeurt.
+  // Nieuwe metriek in M? Uit de tabel scores gaat vanzelf goed; een andere bron of een berekening hoort hier.
   const FILLED_IN = { scores: 'Dagscore', work: 'Werkscore (in DevBoard op de Mac)', morning: 'Ochtendscore' };
-  const FILE_CFG = { scores: 'scoresPath', work: 'workPath', morning: 'morningPath' };
+  const SOORT = { scores: 'dag', work: 'werk', morning: 'ochtend' };
   const dbxPlace = (path) => 'Dropbox › ' + String(path).split('/').filter(Boolean).join(' › ');
-  const filePlace = (src) => dbxPlace((RAW[src] && RAW[src].path) || CFG[FILE_CFG[src]]);
+  const scorePlace = (src) => `Supabase › tabel scores › soort ${SOORT[src]}`;
   const longDay = (d) => fmtDate(d, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
   const ICU_FIELD = {
     ctl: ['Veld', 'ctl (fitness), per dag uit wellness'],
@@ -1201,8 +1259,8 @@ dialog#settings::backdrop { background: rgba(0, 0, 0, .35); -webkit-backdrop-fil
       rows.push(['Bron', 'intervals.icu'], ICU_FIELD[key]);
       icuState();
     } else {
-      rows.push(['Ingevuld in', FILLED_IN[m.src]], ['Bestand', filePlace(m.src)],
-        ['Kolom', !RAW[m.src] ? `${m.col} (bestand nog niet opgehaald)` : COLS[key] || `${m.col} (niet gevonden in het bestand)`]);
+      rows.push(['Ingevuld in', FILLED_IN[m.src]], ['Opgeslagen in', scorePlace(m.src)],
+        ['Naam', !(RAW[m.src] && RAW[m.src].days) ? `${m.col} (nog niet opgehaald)` : COLS[key] || `${m.col} (nog niet gevonden)`]);
       if (key === 'mSlaap') rows.push(['Berekening', 'Uren, uitgerekend door Ochtendscore: opgestaan min naar bed min wakker gelegen. Dagen zonder tijden heb je zelf ingevuld.']);
       if (m.historic) rows.push(['Let op', 'Deze vraag wordt niet meer gesteld; je ziet alleen oude waarden.']);
       rows.push(['Telt mee', `waarden van ${m.min} tot en met ${m.max}${m.zero === 'after-first' ? '; nullen van vóór de eerste keer invullen niet' : ''}`]);
@@ -1244,7 +1302,7 @@ dialog#settings::backdrop { background: rgba(0, 0, 0, .35); -webkit-backdrop-fil
     b.addEventListener('keydown', (e) => { if (e.key !== 'Escape') e.stopPropagation(); });
     return b;
   }
-  const noteOrigin = (srcs) => srcs.map((src) => ({ title: FILLED_IN[src].split(' ')[0], rows: [['Ingevuld in', FILLED_IN[src]], ['Bestand', filePlace(src)], ['Kolom', 'Comment']] }));
+  const noteOrigin = (srcs) => srcs.map((src) => ({ title: FILLED_IN[src].split(' ')[0], rows: [['Ingevuld in', FILLED_IN[src]], ['Opgeslagen in', scorePlace(src)], ['Naam', 'Comment']] }));
 
   // ================= Schaal en assen =================
   function niceTicks(lo, hi, count = 4) {
@@ -2421,7 +2479,7 @@ dialog#settings::backdrop { background: rgba(0, 0, 0, .35); -webkit-backdrop-fil
     $('#hrvSource').textContent = hrvName ? `Bron: HRV4Training · ${hrvName}` : (RAW.icu ? 'Bron: intervals.icu' : '');
     if (!SELECTED) SELECTED = lastDay();
     renderDayPanel(SELECTED);
-    $('#welcome').hidden = !!(isLinked() || (icuCfg() && icuCfg().key) || DATA.size);
+    $('#welcome').hidden = !!(hasScores() || isLinked() || (icuCfg() && icuCfg().key) || DATA.size);
   }
 
   // ================= Gegevens ophalen =================
@@ -2436,31 +2494,33 @@ dialog#settings::backdrop { background: rgba(0, 0, 0, .35); -webkit-backdrop-fil
     const m = Math.round((Date.now() - t) / 60000);
     return m < 1 ? 'Zojuist bijgewerkt' : m < 60 ? `${m} min geleden bijgewerkt` : `Bijgewerkt ${new Date(t).toLocaleString('nl-NL', { weekday: 'short', hour: '2-digit', minute: '2-digit' })}`;
   }
+  let AGAIN = false; // ingelogd tijdens het ophalen: daarna nog een keer
   async function refresh() {
-    if (BUSY) return;
+    if (BUSY) { AGAIN = true; return; }
+    AGAIN = false;
     BUSY = true;
     setSync('busy', 'Bijwerken…');
     for (const c of CHARTS) if (c.plot) c.plot.classList.add('stale');
     const status = {};
     const next = { ...RAW };
     const jobs = [];
-    if (isLinked()) {
+    if (hasScores()) {
       jobs.push((async () => {
-        try { const r = await readScoreFile(CFG.scoresPath, CFG.scoresName); next.scores = { text: r.text, path: r.path }; status.scores = { ok: true, text: `${r.path}` }; }
-        catch (e) { status.scores = { ok: false, text: e instanceof NeedLogin ? 'Dropbox-koppeling verlopen' : e.message }; }
-      })());
-      jobs.push((async () => {
-        try { const r = await readScoreFile(CFG.workPath, CFG.workName); next.work = { text: r.text, path: r.path }; status.work = { ok: true, text: `${r.path}` }; }
-        catch (e) { status.work = { ok: false, text: e instanceof NeedLogin ? 'Dropbox-koppeling verlopen' : e.message }; }
-      })());
-      jobs.push((async () => {
-        try { const r = await readScoreFile(CFG.morningPath, CFG.morningName); next.morning = { text: r.text, path: r.path }; status.morning = { ok: true, text: `${r.path}` }; }
-        catch (e) {
-          status.morning = e instanceof NeedLogin ? { ok: false, text: 'Dropbox-koppeling verlopen' }
-            : /niet gevonden/.test(e.message) ? { ok: true, neutral: true, text: 'Nog geen MorningScores.csv; die verschijnt na je eerste ochtendscore' }
-            : { ok: false, text: e.message };
+        const parts = [['scores', 'dag'], ['work', 'werk'], ['morning', 'ochtend']];
+        try {
+          const all = await readScores();
+          for (const [name, soort] of parts) {
+            const n = all[soort].length;
+            next[name] = { days: all[soort] };
+            status[name] = n ? { ok: true, text: `${n} ${n === 1 ? 'dag' : 'dagen'}, laatste ${fmtDate(all[soort][n - 1].datum, { day: 'numeric', month: 'long' })}` }
+              : { ok: true, neutral: true, text: 'Nog geen dagen opgeslagen' };
+          }
+        } catch (e) {
+          for (const [name] of parts) status[name] = { ok: false, text: e instanceof NeedLogin ? 'Je bent uitgelogd' : e.message };
         }
       })());
+    }
+    if (isLinked()) {
       jobs.push((async () => {
         try {
           const entries = (await dbxList(CFG.hrvFolder)).filter((e) => e['.tag'] === 'file' && /\.(csv|txt)$/i.test(e.name));
@@ -2509,15 +2569,16 @@ dialog#settings::backdrop { background: rgba(0, 0, 0, .35); -webkit-backdrop-fil
     const errs = Object.values(status).filter((s) => !s.ok);
     setSync(errs.length ? 'err' : 'ok', errs.length ? `${errs.length} ${errs.length === 1 ? 'bron' : 'bronnen'} niet gelukt` : sinceText(RAW.at));
     renderSources();
-    if (!isLinked() && !(ic && ic.key)) setSync('ok', '');
-    autoLogin(); // de koppeling bleek verlopen
+    if (!hasScores() && !isLinked() && !(ic && ic.key)) setSync('ok', '');
+    if (AGAIN) { refresh(); return; }
+    autoLogin(); // een login bleek verlopen
   }
   function renderSources() {
     const ul = $('#srcList');
     ul.textContent = '';
     const st = RAW.status || {};
     const rows = [
-      ['Dagscores', st.scores, isLinked()], ['Werkscores', st.work, isLinked()], ['Ochtendscores', st.morning, isLinked()], ['HRV4Training', st.hrv, isLinked()], ['intervals.icu', st.icu, !!(icuCfg() && icuCfg().key)],
+      ['Dagscores', st.scores, hasScores()], ['Werkscores', st.work, hasScores()], ['Ochtendscores', st.morning, hasScores()], ['HRV4Training', st.hrv, isLinked()], ['intervals.icu', st.icu, !!(icuCfg() && icuCfg().key)],
     ];
     for (const [name, s, on] of rows) {
       const li = E('li', s ? (s.neutral ? '' : s.ok ? 'ok' : 'err') : '', null, ul);
@@ -2537,9 +2598,10 @@ dialog#settings::backdrop { background: rgba(0, 0, 0, .35); -webkit-backdrop-fil
     }
     $('#dbxConnect').hidden = isLinked();
     $('#dbxDisconnect').hidden = !isLinked();
-    $('#dbxText').textContent = isLinked()
-      ? 'Gekoppeld. Leest Scores.csv, WorkScores.csv en MorningScores.csv uit Apps › Scores en het nieuwste bestand uit Apps › HRV4Training.'
-      : 'Leest Scores.csv, WorkScores.csv en MorningScores.csv uit Apps › Scores en het nieuwste bestand uit Apps › HRV4Training.';
+    $('#dbxText').textContent = (isLinked() ? 'Gekoppeld. ' : '') + 'Leest het nieuwste bestand uit Apps › HRV4Training.';
+    $('#sbConnect').hidden = hasScores();
+    $('#sbDisconnect').hidden = !hasScores();
+    $('#sbText').textContent = (hasScores() ? 'Ingelogd. ' : '') + 'Leest je dagscores, werkscores en ochtendscores uit je eigen Supabase-database.';
     const ic = icuCfg();
     $('#icuClear').hidden = !(ic && ic.key);
     $('#icuAthlete').value = (ic && ic.athlete) || '';
@@ -2568,13 +2630,38 @@ dialog#settings::backdrop { background: rgba(0, 0, 0, .35); -webkit-backdrop-fil
   $('#closeSettings').addEventListener('click', () => dlg.close());
   dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
   $('#dbxConnect').addEventListener('click', startLogin);
-  $('#welcomeDbx').addEventListener('click', startLogin);
-  $('#loginGateBtn').addEventListener('click', () => startLogin());
+  $('#welcomeLogin').addEventListener('click', () => openGate('scores', SCORES_TEXT));
+  $('#sbConnect').addEventListener('click', () => { dlg.close(); openGate('scores', SCORES_TEXT); });
+  $('#sbDisconnect').addEventListener('click', () => {
+    gateClosed = true;
+    const a = store.get(K.sb);
+    store.del(K.sb);
+    delete RAW.scores; delete RAW.work; delete RAW.morning;
+    store.set(K.cache, RAW);
+    buildModel(); renderAll(); renderSources();
+    // Alleen dit apparaat; zonder scope=local worden ook DevBoard en Vink uitgelogd
+    if (a) fetch(CFG.supabaseUrl + '/auth/v1/logout?scope=local', { method: 'POST', headers: { apikey: CFG.supabaseKey, Authorization: 'Bearer ' + a.access } }).catch(() => {});
+  });
+  $('#loginForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = $('#loginGateBtn');
+    if (btn.disabled) return;
+    if (gateFor === 'dropbox') { startLogin(); return; }
+    btn.disabled = true;
+    $('#loginGateText').textContent = 'Bezig met inloggen…';
+    try {
+      await sbLogin($('#loginEmail').value.trim(), $('#loginPassword').value);
+      $('#loginPassword').value = '';
+      $('#loginGate').hidden = true;
+      if (!autoLogin()) refresh();
+    } catch (err) { $('#loginGateText').textContent = 'Inloggen lukte niet: ' + (err.message || err); }
+    btn.disabled = false;
+  });
   $('#loginGateLater').addEventListener('click', () => { gateClosed = true; $('#loginGate').hidden = true; });
   $('#dbxDisconnect').addEventListener('click', () => {
     gateClosed = true;
     saveAuth(null);
-    delete RAW.scores; delete RAW.work; delete RAW.hrv;
+    delete RAW.hrv;
     store.set(K.cache, RAW);
     buildModel(); renderAll(); renderSources();
   });
@@ -2677,7 +2764,7 @@ dialog#settings::backdrop { background: rgba(0, 0, 0, .35); -webkit-backdrop-fil
     }
     if (autoLogin()) return;
     if (!returning) checkVersion();
-    if (isLinked() || (icuCfg() && icuCfg().key)) refresh();
+    if (hasScores() || isLinked() || (icuCfg() && icuCfg().key)) refresh();
   })();
 
   // voor tests

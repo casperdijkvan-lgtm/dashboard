@@ -3,8 +3,8 @@
 Persoonlijk dashboard voor iPhone én Mac: https://casperdijkvan-lgtm.github.io/dashboard/
 
 Het leest (alleen lezen, nooit schrijven):
-- Dropbox `/Apps/Scores/Scores.csv`, `WorkScores.csv`, `MorningScores.csv`: geschreven door de
-  score-apps in de **andere repository** `casperdijkvan-lgtm/dagscore`.
+- Supabase, tabel `scores` (soort `dag`, `werk`, `ochtend`): geschreven door de score-apps in de **andere repository**
+  `casperdijkvan-lgtm/dagscore` en door de Mac-app DevBoard.
 - Dropbox `/Apps/HRV4Training`: het nieuwste exportbestand (rMSSD, rusthartslag). `dateParser()` kiest
   zelf de volgorde (ook jaar-dag-maand zoals `2026_26_11`); Instellingen › Bronnen toont de laatste
   herkende meting en hoe die datum in het bestand staat.
@@ -28,11 +28,11 @@ Het leest (alleen lezen, nooit schrijven):
 
 ## Opbouw van de code
 
-- `CFG`: paden in Dropbox, Dropbox app key, aantal dagen intervals.icu.
-- `M`: register van alle metrieken (kolomnaam `col`, bron `src`, schaal `min`/`max`, `good` up/down,
+- `CFG`: Supabase-project, map in Dropbox, Dropbox app key, aantal dagen intervals.icu.
+- `M`: register van alle metrieken (naam `col`, bron `src`, schaal `min`/`max`, `good` up/down,
   `zero: true` als 0 een echte waarde is, `zero: 'after-first'` als nullen vóór de eerste ingevulde dag
   "nog niet gevraagd" betekenen, `historic: true` voor een reeks die niet meer wordt gevraagd).
-  Een lege cel is altijd "geen gegevens", ook bij `zero: true`.
+  Een lege waarde is altijd "geen gegevens", ook bij `zero: true`.
 - `GROUPS`: de drie doelen waarop het dashboard is ingedeeld. **Beleving** (Happiness,
   Levenscontentheid, Happiness werk, Robin, Vrienden), **Belasting** (privé- en werkstress,
   alcohol, drugs, slaap, wakker, trainingsbelasting/-uren, vermoeidheid, fitness) en **Gevolgen**
@@ -76,28 +76,28 @@ Het leest (alleen lezen, nooit schrijven):
   rode statusbolletje bij een punt in de oranje zone staan.
   Ook het oordeel heeft zo'n balk, met dezelfde punten: hoe meer punten, hoe verder de punt naar links.
 - **I-tjes** (`infoBtn()`, `originRows()`, `openInfo()`): bij elk veld (tegel, signaal, grafiek, verband,
-  dagdetail, notities) een i-tje dat bron, bestand, kolom en berekening toont in `dialog#info`. Een nieuwe
-  metriek uit een CSV werkt vanzelf; bij een andere bron of berekening `originRows()` aanvullen. Verandert een
+  dagdetail, notities) een i-tje dat bron, plek, naam en berekening toont in `dialog#info`. Een nieuwe
+  metriek uit de tabel `scores` werkt vanzelf; bij een andere bron of berekening `originRows()` aanvullen. Verandert een
   regel in `READY`, pas dan ook `READY_RULE` aan.
-- `buildModel()`: zet de CSV's en metingen om naar één record per datum.
+- `buildModel()`: zet de scores en metingen om naar één record per datum.
 - `TimeChart` (line/bar/div/strip, week/dag, crosshair, zoom, tabelweergave), `ScatterChart`
   (verbanden met vertraging), `CalendarChart` (heatmap). Tegels, bevindingen (Pearson r), dagboek,
   instellingen en periodeknoppen 7D/30D/90D/6M/1J/Alles.
 - Kleuren staan als tokens op `:root`, met een donkere variant.
 
-**Het dashboard rekent waarden niet om**: het toont precies wat in de bestanden staat. Klopt een schaal
-niet, pas dan de bestanden aan (via een eenmalige omzetting in de score-apps), niet de weergave.
+**Het dashboard rekent waarden niet om**: het toont precies wat er is opgeslagen. Klopt een schaal
+niet, pas dan de opgeslagen waarden aan, niet de weergave.
 
 ## Samenhang met de score-apps
 
-Kolomnamen en schalen moeten overeenkomen met de vragen in `casperdijkvan-lgtm/dagscore`
+Namen en schalen moeten overeenkomen met de vragen in `casperdijkvan-lgtm/dagscore`
 (`bron/dagscore.html` en `bron/build_site.py`). Huidige schalen: Happiness/Energie/Levenscontentheid/
 Unclenched/Slaap/Gevoel/Robin/Ontspannen 1–10, Privestress en werk-Stress 0–5, Ziek, Drugs en Vrienden 0–3, Alcohol 0–10,
-Wakker 0–4 (halve punten). In `WorkScores.csv` (sinds december 2026 geschreven door de Mac-app DevBoard,
+Wakker 0–4 (halve punten). In de werkscores (sinds december 2026 geschreven door de Mac-app DevBoard,
 `casperdijkvan-lgtm/DevBoard`, `Sources/DevBoard/Werkscore.swift`) zijn `Unclench momenten` (aantal 0–10)
-en `Wandelingen` (aantal 0–5) nieuw; die kolommen zijn leeg op oudere dagen. `Unclenched` (1–10) wordt
-daar niet meer gevraagd: het dashboard toont de oude waarden als historische reeks "Unclenched (oud)". Slaap in `MorningScores.csv` is in uren en wordt door Ochtendscore berekend
-uit de kolommen `Naar bed` en `Opgestaan` (tijden als `23:30`) min Wakker. Die twee tijdkolommen toont
+en `Wandelingen` (aantal 0–5) nieuw; die zijn leeg op oudere dagen. `Unclenched` (1–10) wordt
+daar niet meer gevraagd: het dashboard toont de oude waarden als historische reeks "Unclenched (oud)". Slaap in de ochtendscores is in uren en wordt door Ochtendscore berekend
+uit `Naar bed` en `Opgestaan` (tijden als `23:30`) min Wakker. Die twee tijden toont
 het dashboard (nog) niet. Verandert daar iets, pas dan `M` en de grafieken hier aan.
 
 ## Wensen van de gebruiker
@@ -105,16 +105,27 @@ het dashboard (nog) niet. Verandert daar iets, pas dan `M` en de grafieken hier 
 - Alles in het **Nederlands**.
 - Werkt en ziet er goed uit op iPhone (aanraken: scrubben, tikken voor details) én op de Mac (hover,
   slepen om in te zoomen). Licht en donker.
-- Niets op een server; alleen de browser praat met Dropbox en intervals.icu.
+- De scores staan in Supabase (sinds december 2026, op verzoek van de gebruiker). Verder niets op een server; alleen de
+  browser praat met Supabase, Dropbox en intervals.icu.
+
+## Supabase
+
+Project **personal-apps**; URL en publishable key in `CFG` (mogen openbaar zijn, **nooit een secret- of
+service_role-key**). Alleen lezen (`readScores()`, per 1000 rijen). Je ziet alleen je eigen rijen. Het schema staat in de
+repository DevBoard: `supabase/scores.sql`. Inloggen met e-mailadres en wachtwoord; de login staat in
+`scores.supabase.v1` en wordt gedeeld met Dagscore en Ochtendscore op hetzelfde adres. Waarden zijn letterlijke
+teksten (`7,5`, `23:30`, `""` is niet ingevuld).
 
 ## Dropbox
+
+Alleen nog voor HRV4Training.
 
 Dropbox-app **DagScoresDashboard**, app key `jvqh2qs61dyyqnp` (niet geheim; PKCE), toegang: Full
 Dropbox, scopes `files.metadata.read` en `files.content.read`. Redirect-URI:
 `https://casperdijkvan-lgtm.github.io/dashboard/`.
 
-Bij openen controleert het dashboard de koppeling (`autoLogin()`). Werkt die niet, dan verschijnt een
-inlogscherm over de hele pagina. In een browsertabblad gaat het ook meteen door naar Dropbox (hooguit
+Bij openen controleert het dashboard eerst de login voor de scores en dan de Dropbox-koppeling (`autoLogin()`). Werkt
+er een niet, dan verschijnt een inlogscherm over de hele pagina. Bij Dropbox gaat het in een browsertabblad ook meteen door naar Dropbox (hooguit
 één keer per minuut via `dashboard.autologin.v1`, niet offline of na een mislukte inlog). In een app op
 het beginscherm is één tik nodig, omdat doorsturen zonder tik daar stil kan mislukken. Geen scherm als
 je zelf ontkoppelde, "Later" koos of in Instellingen zit.
@@ -122,9 +133,9 @@ je zelf ontkoppelde, "Later" koos of in Instellingen zit.
 ## Testen
 
 Geen testsuite. `window.__dash` biedt testhaakjes (`setRaw`, `data()`, `M`, `parseDelimited`). Test met
-een nagebootste `window.fetch` en nep-inlog in `localStorage['dashboard.dropbox.v1']`. Zet
+een nagebootste server of `window.fetch` en nep-inlog in `scores.supabase.v1` en `dashboard.dropbox.v1`. Zet
 testbestanden nooit in de repository.
 
 ## Veiligheid
 
-Deze repository is openbaar. Zet er nooit sleutels of wachtwoorden in, vooral niet de intervals.icu-sleutel.
+Deze repository is openbaar. Zet er nooit scores, geheime sleutels of wachtwoorden in, vooral niet de intervals.icu-sleutel.
